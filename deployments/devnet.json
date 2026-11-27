@@ -40,5 +40,20 @@
     "tickSpacing": 60,
     "tradeFeeRate": 2500
   },
-  "poolPriceUsdvPerVlt": 2
+  "poolPriceUsdvPerVlt": 2,
+  "strategy": "3HDDejWrpeeKUyg9z8x5AzmYwCSw9mzTWZYgrVxrDKCm",
+  "quoteReserve": "6pX4nBugKwCy6EojyS7Akfb7rfnMDLhrZX6N5Ja3FLiw",
+  "txSetPool": "4UhrfLQqny7t5gSFfhVVwrcvHh6EZibPwGpFRG6SZt9G9itjWMEgPgo93STa9tewmktBmJzksdkUP3PoricYTrVj",
+  "txSwapOk": "3qbm58TEL8UDdPNedVNYxgA974r5uUQGoSrQntWeGTsX6PszGNpQyTCsCAmQ2yqaf2MsdLhQSYsCsRVGHB9D7hrX",
+  "txSwapRejected": "2LTir49YnwiL6nHxqBCxXAcEWDXaZDYGU9wxP4ShbvzGjJjcW3P1GEPD4q6GzKePmMHEHd7BRyYRGEi4T3B9FYre",
+  "swap12": {
+    "amountInVlt": 100,
+    "expectedUsdv": 198.965136,
+    "minUsdv": 196.975484,
+    "receivedUsdv": 198.965136,
+    "priceBefore": 2,
+    "priceAfter": 1.9892902859866248,
+    "rejectedMinUsdv": 207.796184,
+    "rejectedExpectedUsdv": 197.901128
+  }
 }

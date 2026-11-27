@@ -28,6 +28,10 @@ pub struct Deposit<'info> {
     )]
     pub member: Account<'info, Member>,
 
+    /// CHECK: PDA стратегии; может ещё не существовать. Если есть и locked — операция запрещена.
+    #[account(seeds = [STRATEGY_SEED, vault.key().as_ref()], bump)]
+    pub strategy: UncheckedAccount<'info>,
+
     pub base_mint: InterfaceAccount<'info, Mint>,
 
     #[account(mut)]
@@ -62,6 +66,7 @@ pub struct Deposit<'info> {
 
 pub fn deposit_handler(ctx: Context<Deposit>, amount: u64) -> Result<()> {
     require!(amount > 0, VaultError::ZeroAmount);
+    crate::instructions::set_pool::ensure_unlocked(&ctx.accounts.strategy)?;
 
     // 1. Считаем долю ДО перевода: сколько лежит в хранилище и сколько share уже выпущено.
     let total_assets = ctx.accounts.base_reserve.amount;

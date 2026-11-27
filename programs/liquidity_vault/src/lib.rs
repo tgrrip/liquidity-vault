@@ -3,6 +3,7 @@ use anchor_lang::prelude::*;
 pub mod errors;
 pub mod instructions;
 pub mod math;
+pub mod raydium;
 pub mod state;
 
 use instructions::*;
@@ -31,5 +32,21 @@ pub mod liquidity_vault {
     /// Неделя 10. Вернуть share-токены и забрать свою долю (CPI: burn + transfer от имени PDA).
     pub fn withdraw(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
         withdraw_handler(ctx, shares)
+    }
+
+    /// Неделя 12. Привязать vault к CLMM-пулу Raydium и создать хранилище второго токена.
+    pub fn set_pool(ctx: Context<SetPool>) -> Result<()> {
+        set_pool_handler(ctx)
+    }
+
+    /// Неделя 12. Обмен через пул Raydium (CPI swap_v2), только администратор.
+    /// min_amount_out — защита от slippage: если пул отдаст меньше, обмен отменяется.
+    pub fn swap<'info>(
+        ctx: Context<'info, Swap<'info>>,
+        amount_in: u64,
+        min_amount_out: u64,
+        base_to_quote: bool,
+    ) -> Result<()> {
+        swap_handler(ctx, amount_in, min_amount_out, base_to_quote)
     }
 }

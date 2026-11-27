@@ -10,4 +10,10 @@ pub enum VaultError {
     MathOverflow,
     #[msg("Недостаточно share-токенов")]
     InsufficientShares,
+    #[msg("Аккаунт не принадлежит пулу Raydium из стратегии")]
+    WrongPool,
+    #[msg("Пул отдал меньше заданного минимума (slippage)")]
+    SlippageExceeded,
+    #[msg("Средства vault в работе (второй токен или позиция): депозит и вывод временно закрыты")]
+    FundsDeployed,
 }

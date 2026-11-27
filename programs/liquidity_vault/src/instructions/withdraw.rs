@@ -27,6 +27,10 @@ pub struct Withdraw<'info> {
     )]
     pub member: Account<'info, Member>,
 
+    /// CHECK: PDA стратегии; может ещё не существовать. Если есть и locked — операция запрещена.
+    #[account(seeds = [STRATEGY_SEED, vault.key().as_ref()], bump)]
+    pub strategy: UncheckedAccount<'info>,
+
     pub base_mint: InterfaceAccount<'info, Mint>,
 
     #[account(mut)]
@@ -58,6 +62,7 @@ pub struct Withdraw<'info> {
 
 pub fn withdraw_handler(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
     require!(shares > 0, VaultError::ZeroAmount);
+    crate::instructions::set_pool::ensure_unlocked(&ctx.accounts.strategy)?;
     require!(ctx.accounts.user_shares.amount >= shares, VaultError::InsufficientShares);
 
     // 1. Сколько токенов положено: shares ÷ supply × всё, что лежит в хранилище.

@@ -15,9 +15,6 @@ keys/
 app/.next
 app/node_modules
 
-# служебные файлы инструментов
+# генерируется next dev
 AGENTS.md
-CLAUDE.md
 app/AGENTS.md
-app/CLAUDE.md
-.claude/

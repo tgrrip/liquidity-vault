@@ -55,5 +55,116 @@
     "priceAfter": 1.9892902859866248,
     "rejectedMinUsdv": 207.796184,
     "rejectedExpectedUsdv": 197.901128
-  }
+  },
+  "lut": "Ca6DSs75XJ4XmfdLxfbCAzqNLuv2yuiuxeACFLnZLjta",
+  "week13": {
+    "open1": {
+      "label": "позиция 1, ±8%",
+      "sig": "3CnzAgqKVxPvYnHaekdjggaPebpQWgBSkmpJV9Cn3qCq6CTa3NjJUM1rTLjpAubtNFmwfTgCVuHDMfmNvHAR4u8H",
+      "nft": "3m37yDCUUkxxHwxPrcRadSiGd7kcB2BD21iFW5aMJTA4",
+      "tickLower": -7740,
+      "tickUpper": -6120,
+      "priceLow": 1.844059519573828,
+      "priceHigh": 2.168338709252403,
+      "priceAtOpen": 1.9892902859866248,
+      "liquidity": "3716812818",
+      "putBase": 111.145386,
+      "putQuote": 194.985834
+    },
+    "afterOpen1": {
+      "base": 338854614,
+      "quote": 3979302
+    },
+    "swaps": [
+      {
+        "txId": "3C2RyVWmCyeMmJcnZM8mEJxkf6xARXauQPs5AYggwqCien4igYZpLrwUw8E5eB3wDBxUptNkBQkcvy9VjBtVjgpx",
+        "price": 1.996808444243833
+      },
+      {
+        "txId": "Q14UNqgFpMauQuTSELUE3yJTkS7EQURmCn87yt4afvREorm4r7on6udxKqpTGw9mnPTpiZmp2W9QHDFejBW4E3r",
+        "price": 1.989316353690616
+      },
+      {
+        "txId": "5HRnjuDaDXp4QjPCzkCxbmsydkrbZgSKdXT1JBJKdiKGSJWg1qJa9h8MwTWVbs51AWkSbHTCVcLMH3EsLKJu9ZLN",
+        "price": 1.9968345611602651
+      },
+      {
+        "txId": "5BkJcq3tC9nfS74PBUHYDBsh2n6iwkaGmibei3REz6xMVuotBLbG5QnwZciMhPXu3KWi3orafEAzxS346CxiyiQV",
+        "price": 1.9893423237572452
+      },
+      {
+        "txId": "3QpKbhBq6EqNpnMJgStdVjcyJxV2BiPzGgydYtwwMP75guLd7LGRRJDt9S838Fo1QB6aEtfZYkwit53CPpwn9Tg2",
+        "price": 1.996860580254689
+      },
+      {
+        "txId": "zMf4akVG4sEt9d7eDkvJ65ahh2dBbq1xL78y2ctRjVFeymbwMjAUZcP8apF9UXxq1aZoZUhKxtK88kcD2g7pbgH",
+        "price": 1.9893681965509467
+      }
+    ],
+    "fees": {
+      "base": 0.031252,
+      "quote": 0.062505,
+      "sig": "2uuNnWFdUQzhS9Gferqf8zH77AohCYwgHJEKtyNAeWywNSmV8DaRPzw2xWyqs3RJ7D26KtApJcNFNmDPpBGZm9Rr"
+    },
+    "close1": {
+      "label": "позиция 1",
+      "base": 111.093781,
+      "quote": 195.088489,
+      "sig": "271jmQXNpAQPn5Z2Jhwr5FW55LwAV3dJ9EgnEp4WDeUygCuWtd6hajrVjrzB2jax9hfrxFTiniJqqmA5vWMzo7Yg",
+      "priceAtClose": 1.9893681965509467
+    },
+    "afterClose1": {
+      "base": 449979647,
+      "quote": 199130296
+    },
+    "open2": {
+      "label": "позиция 2, ±4%",
+      "sig": "5nRLu7xucUkc1GUvCUJDTgdnYcnGHfpGV2jZFSbzULdoNzKhm4H8vpZp9G67qGM1MUqba37Se1gnhwfzttGQHxWf",
+      "nft": "BJfR1ez9YMN1YayJBi3izKxKhBfZaty7jPFXoAz97XcL",
+      "tickLower": -7320,
+      "tickUpper": -6540,
+      "priceLow": 1.9231554530898345,
+      "priceHigh": 2.0791588282855993,
+      "priceAtOpen": 1.9893681965509467,
+      "liquidity": "8244223720",
+      "putBase": 127.606332,
+      "putQuote": 195.147691
+    },
+    "pushOut": {
+      "price": 2.1389942470187564,
+      "txId": "57wb1vmvhkYD1dxRcDdpHeSZyyH8XzkELPsnX3m1rcRZhieQr9235oGhTYexencKBVPURGiLJ9k4fskQP9rSk911",
+      "outOfRange": true
+    },
+    "close2": {
+      "label": "позиция 2 (цена вне диапазона)",
+      "base": 0,
+      "quote": 455.215729,
+      "sig": "5nGv7tnmM7pw4G2Adp5YPRjKk6G4x2LE3eAr2HF5vuGjjWkCkTNx67X57kP1Y4jtedEdydvQJ688EyaN71vCineX",
+      "priceAtClose": 2.1389942470187564
+    },
+    "open3": {
+      "label": "позиция 3, вокруг новой цены",
+      "sig": "5Fs7YtYTusDB8zcm5boKvxALQMRShkUnrEyRkRf1T2Z4YbxjFi9ekWeDqn4Y7FCLaS3uQnRDSAWgzTbZ6B3uPpLu",
+      "nft": "3kkmKZbN7ABtmuyryZDDk9iEhvMStmv5FkTGg74UhySs",
+      "tickLower": -8040,
+      "tickUpper": -7260,
+      "priceLow": 2.066721845412351,
+      "priceHigh": 2.2343711027602864,
+      "priceAtOpen": 2.1389942470187564,
+      "liquidity": "18058132450",
+      "putBase": 266.401289,
+      "putQuote": 450.014368
+    },
+    "final": {
+      "base": 55972026,
+      "quote": 9183966
+    },
+    "totals": {
+      "feesBase": 0.031252,
+      "feesQuote": 0.062505,
+      "openedCount": 3
+    }
+  },
+  "position": "A5iAL8H6MHJSYHfX1ndCst4utFozwoB9iL7Fkkq8ctA2",
+  "authority": "8ncrDN1qEWxUA4G1cNzRUEDevZu2oAPBkf6Qw6mKW31y"
 }

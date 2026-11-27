@@ -16,4 +16,8 @@ pub enum VaultError {
     SlippageExceeded,
     #[msg("Средства vault в работе (второй токен или позиция): депозит и вывод временно закрыты")]
     FundsDeployed,
+    #[msg("Позиция уже открыта — сначала закройте её")]
+    PositionAlreadyOpen,
+    #[msg("Позиция не открыта")]
+    PositionNotOpen,
 }

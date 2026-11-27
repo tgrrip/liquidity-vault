@@ -26,6 +26,10 @@ pub struct Swap<'info> {
     )]
     pub strategy: Account<'info, Strategy>,
 
+    /// CHECK: PDA позиции (неделя 13); может не существовать. Нужен, чтобы верно выставить locked.
+    #[account(seeds = [POSITION_SEED, vault.key().as_ref()], bump)]
+    pub position: UncheckedAccount<'info>,
+
     pub base_mint: Box<InterfaceAccount<'info, Mint>>,
     pub quote_mint: Box<InterfaceAccount<'info, Mint>>,
     #[account(mut)]
@@ -159,7 +163,8 @@ pub fn swap_handler<'info>(
     ctx.accounts.quote_reserve.reload()?;
     let quote_left = ctx.accounts.quote_reserve.amount;
     let strategy = &mut ctx.accounts.strategy;
-    strategy.locked = quote_left > 0;
+    // средства «в работе», если остался второй токен или открыта позиция
+    strategy.locked = quote_left > 0 || position_is_open(&ctx.accounts.position)?;
 
     emit!(Swapped { base_to_quote, amount_in, received, min_amount_out, quote_reserve_after: quote_left });
     Ok(())
@@ -172,4 +177,13 @@ pub struct Swapped {
     pub received: u64,
     pub min_amount_out: u64,
     pub quote_reserve_after: u64,
+}
+
+/// Открыта ли позиция vault (аккаунта может ещё не быть).
+pub fn position_is_open(position: &AccountInfo) -> Result<bool> {
+    if position.data_is_empty() {
+        return Ok(false);
+    }
+    let p = VaultPosition::try_deserialize(&mut &position.try_borrow_data()?[..])?;
+    Ok(p.is_open)
 }

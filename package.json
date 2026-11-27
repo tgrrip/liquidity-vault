@@ -8,7 +8,8 @@
     "week09": "ts-node --transpile-only scripts/02-deposit.ts",
     "week10": "ts-node --transpile-only scripts/03-withdraw.ts",
     "week11": "ts-node --transpile-only scripts/04-create-pool.ts",
-    "week12": "ts-node --transpile-only scripts/05-swap.ts"
+    "week12": "ts-node --transpile-only scripts/05-swap.ts",
+    "week13": "ts-node --transpile-only scripts/06-position.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

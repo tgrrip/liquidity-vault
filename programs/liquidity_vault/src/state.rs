@@ -5,6 +5,32 @@ pub const SHARE_MINT_SEED: &[u8] = b"share_mint";
 pub const RESERVE_SEED: &[u8] = b"reserve";
 pub const MEMBER_SEED: &[u8] = b"member";
 pub const STRATEGY_SEED: &[u8] = b"strategy";
+pub const POSITION_SEED: &[u8] = b"position";
+pub const AUTHORITY_SEED: &[u8] = b"authority";
+pub const WORK_SEED: &[u8] = b"work";
+
+/// Позиция vault в CLMM-пуле (неделя 13). PDA: ["position", vault].
+///
+/// Владелец NFT позиции — PDA ["authority", vault]: системный аккаунт без данных.
+/// Он нужен, потому что в Raydium open_position один и тот же `payer` и платит ренту новых
+/// аккаунтов (system transfer), и подписывает перевод токенов. Аккаунт `Vault` с данными
+/// источником system transfer быть не может, а пустой PDA — может (invoke_signed).
+#[account]
+#[derive(InitSpace)]
+pub struct VaultPosition {
+    pub vault: Pubkey,
+    pub nft_mint: Pubkey,
+    pub tick_lower: i32,
+    pub tick_upper: i32,
+    pub liquidity: u128,
+    pub is_open: bool,
+    /// Сколько комиссий собрано за всё время (в единицах токенов).
+    pub fees_base_total: u64,
+    pub fees_quote_total: u64,
+    /// Сколько позиций открыто за всё время (счётчик ребалансировок).
+    pub opened_count: u32,
+    pub bump: u8,
+}
 
 /// Стратегия vault (неделя 12+). PDA: ["strategy", vault].
 /// Отдельный аккаунт, чтобы не мигрировать уже созданный Vault.

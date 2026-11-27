@@ -280,3 +280,99 @@ Vault продал VLT в пул — VLT в пуле стало больше, US
 - **Почему обмен подписывает программа, а не администратор?** Токены лежат в хранилищах с
   authority = PDA vault. Админ только запускает инструкцию, а `payer` в `swap_v2` — сам vault
   (`invoke_signed`). Отправить результат обмена себе админ не может: выходной аккаунт — хранилище vault.
+
+---
+
+## Неделя 13 — позиция в CLMM-пуле
+
+Vault сам становится провайдером ликвидности. Все действия — только администратор
+(`has_one = admin`), CPI в Raydium подписывают PDA.
+
+| Инструкция | CPI в Raydium | Что делает |
+|---|---|---|
+| `open_position(tick_lower, tick_upper, …, liquidity, amount_base_max, amount_quote_max)` | `open_position_with_token22_nft` | кладёт оба токена в диапазон; `amount_*_max` — сколько vault максимум готов отдать |
+| `collect_fees()` | `decrease_liquidity_v2(liquidity = 0)` | забирает накопленные комиссии прямо в хранилища vault |
+| `close_position(min_base, min_quote)` | `decrease_liquidity_v2(всё)` + `close_position` | выводит всю ликвидность (не меньше минимумов), сжигает NFT |
+
+### Новые аккаунты
+
+```
+Vault ─┬─ VaultPosition  PDA ["position", vault]   nft_mint, тики, liquidity, is_open, комиссии всего
+       └─ authority      PDA ["authority", vault]  системный аккаунт без данных — владелец NFT позиции
+             └─ work_base / work_quote  PDA ["work", vault, mint]  рабочие счета authority
+```
+
+**Зачем `authority`.** В Raydium `open_position` один и тот же `payer` и платит ренту новых аккаунтов
+(NFT, `personal_position`, tick arrays — это system transfer), и подписывает перевод токенов в пул.
+`Vault` — аккаунт с данными, источником system transfer он быть не может. Пустой PDA — может.
+Поэтому при открытии vault переводит `amount_*_max` на рабочие счета authority, authority открывает
+позицию и сразу возвращает остаток в хранилища. SOL на ренту authority получает от админа
+(пополнение до 0.2 SOL внутри `open_position`). Комиссии и выведенная ликвидность идут прямо
+в хранилища vault: получатель в `decrease_liquidity_v2` — любые токен-аккаунты.
+
+Пока позиция открыта, `strategy.locked = true` — депозит и вывод закрыты (`FundsDeployed`).
+
+> **Упрощение учебной версии.** Пока средства в позиции или во втором токене, пользователи не могут
+> их вывести. Перед выводом администратор закрывает позицию и меняет второй токен обратно в первый.
+> В настоящих продуктах стоимость позиции учитывается в цене share автоматически.
+
+Транзакции `open_position` содержат ~30 аккаунтов, поэтому отправляются как v0 с адресной таблицей
+[`Ca6D…Ljta`](https://explorer.solana.com/address/Ca6DSs75XJ4XmfdLxfbCAzqNLuv2yuiuxeACFLnZLjta?cluster=devnet).
+
+### Devnet: открыть → обмены → собрать комиссии → закрыть
+
+Скрипт `scripts/06-position.ts`. Перед стартом в vault 450 VLT + 198.965136 USDV (после недели 12),
+цена 1.9893 USDV/VLT.
+
+| Шаг | Результат | Транзакция |
+|---|---|---|
+| **open** ±8%: диапазон **1.8441 – 2.1683** USDV/VLT | в позицию **111.145386 VLT + 194.985834 USDV** | [3CnzAg…R4u8H](https://explorer.solana.com/tx/3CnzAgqKVxPvYnHaekdjggaPebpQWgBSkmpJV9Cn3qCq6CTa3NjJUM1rTLjpAubtNFmwfTgCVuHDMfmNvHAR4u8H?cluster=devnet) |
+| 6 обменов с кошелька админа: 3 × (150 USDV → VLT, 75 VLT → USDV) | цена гуляет 1.9893 ↔ 1.9969, остаётся в диапазоне | [1](https://explorer.solana.com/tx/3C2RyVWmCyeMmJcnZM8mEJxkf6xARXauQPs5AYggwqCien4igYZpLrwUw8E5eB3wDBxUptNkBQkcvy9VjBtVjgpx?cluster=devnet) · [2](https://explorer.solana.com/tx/Q14UNqgFpMauQuTSELUE3yJTkS7EQURmCn87yt4afvREorm4r7on6udxKqpTGw9mnPTpiZmp2W9QHDFejBW4E3r?cluster=devnet) · [3](https://explorer.solana.com/tx/5HRnjuDaDXp4QjPCzkCxbmsydkrbZgSKdXT1JBJKdiKGSJWg1qJa9h8MwTWVbs51AWkSbHTCVcLMH3EsLKJu9ZLN?cluster=devnet) · [4](https://explorer.solana.com/tx/5BkJcq3tC9nfS74PBUHYDBsh2n6iwkaGmibei3REz6xMVuotBLbG5QnwZciMhPXu3KWi3orafEAzxS346CxiyiQV?cluster=devnet) · [5](https://explorer.solana.com/tx/3QpKbhBq6EqNpnMJgStdVjcyJxV2BiPzGgydYtwwMP75guLd7LGRRJDt9S838Fo1QB6aEtfZYkwit53CPpwn9Tg2?cluster=devnet) · [6](https://explorer.solana.com/tx/zMf4akVG4sEt9d7eDkvJ65ahh2dBbq1xL78y2ctRjVFeymbwMjAUZcP8apF9UXxq1aZoZUhKxtK88kcD2g7pbgH?cluster=devnet) |
+| **collect_fees** | комиссий заработано: **+0.031252 VLT, +0.062505 USDV** | [2uuNnW…Rm4r](https://explorer.solana.com/tx/2uuNnWFdUQzhS9Gferqf8zH77AohCYwgHJEKtyNAeWywNSmV8DaRPzw2xWyqs3RJ7D26KtApJcNFNmDPpBGZm9Rr?cluster=devnet) |
+| **close** (минимумы — 98% от расчётного) | вернулось **111.093781 VLT + 195.088489 USDV** | [271jmQ…7Yg](https://explorer.solana.com/tx/271jmQXNpAQPn5Z2Jhwr5FW55LwAV3dJ9EgnEp4WDeUygCuWtd6hajrVjrzB2jax9hfrxFTiniJqqmA5vWMzo7Yg?cluster=devnet) |
+
+**Разбор цифр.**
+
+- В позицию ушло не всё: при цене внутри диапазона нужны оба токена в определённой пропорции, а
+  USDV у vault было всего 199. Лимитирующий токен — USDV, поэтому VLT ушло 111 из 450
+  (остальные 339 VLT ждали в хранилище).
+- Комиссии маленькие и это ожидаемо. Объём обменов — 450 USDV + 225 VLT, комиссия пула 0.25% →
+  всего ≈ 1.125 USDV + 0.5625 VLT на всех провайдеров. Рядом с ценой стоит ручная позиция недели 11
+  (2000 VLT + 3378 USDV), vault даёт ≈ 5.5% ликвидности и получил ≈ 5.5% комиссий.
+- Вернулось 111.094 VLT + 195.088 USDV против положенных 111.145 + 194.986: цена при закрытии
+  (1.9894) почти та же, что при открытии (1.9893), но обмены чуть сместили состав позиции к USDV.
+
+### Ребалансировка
+
+| Шаг | Результат | Транзакция |
+|---|---|---|
+| open ±4%: **1.9232 – 2.0792** | 127.606332 VLT + 195.147691 USDV | [5nRLu7…tGQHxWf](https://explorer.solana.com/tx/5nRLu7xucUkc1GUvCUJDTgdnYcnGHfpGV2jZFSbzULdoNzKhm4H8vpZp9G67qGM1MUqba37Se1gnhwfzttGQHxWf?cluster=devnet) |
+| 2 крупные покупки VLT (по 1500 USDV) | цена **2.1390** — выше верхней границы | [1](https://explorer.solana.com/tx/38iNkGqHk5AoHoSvnLwTGALfKMDjMoVEGAZMsWM4ftW6rjx9MN3HnBEfcq2LMYVL5zhAX8RBjuaC4U7oZ9vvs4Qj?cluster=devnet) · [2](https://explorer.solana.com/tx/57wb1vmvhkYD1dxRcDdpHeSZyyH8XzkELPsnX3m1rcRZhieQr9235oGhTYexencKBVPURGiLJ9k4fskQP9rSk911?cluster=devnet) |
+| close | вернулось **0 VLT + 455.215729 USDV** — позиция целиком превратилась в USDV | [5nGv7t…CineX](https://explorer.solana.com/tx/5nGv7tnmM7pw4G2Adp5YPRjKk6G4x2LE3eAr2HF5vuGjjWkCkTNx67X57kP1Y4jtedEdydvQJ688EyaN71vCineX?cluster=devnet) |
+| open ±4% вокруг новой цены: **2.0667 – 2.2344** | 266.401289 VLT + 450.014368 USDV | [5Fs7Yt…uPpLu](https://explorer.solana.com/tx/5Fs7YtYTusDB8zcm5boKvxALQMRShkUnrEyRkRf1T2Z4YbxjFi9ekWeDqn4Y7FCLaS3uQnRDSAWgzTbZ6B3uPpLu?cluster=devnet) |
+
+Комиссии, накопленные позицией 2 за время крупных обменов, пришли вместе с ликвидностью при
+`close` — `decrease_liquidity_v2` забирает и то, и другое. Поэтому в `fees_*_total` их нет.
+
+Сейчас открыта позиция 3 (NFT
+[`3kkm…hySs`](https://explorer.solana.com/address/3kkmKZbN7ABtmuyryZDDk9iEhvMStmv5FkTGg74UhySs?cluster=devnet)),
+в хранилищах 55.97 VLT + 9.18 USDV, `strategy.locked = true`.
+`VaultPosition`: [`A5iA…ctA2`](https://explorer.solana.com/address/A5iAL8H6MHJSYHfX1ndCst4utFozwoB9iL7Fkkq8ctA2?cluster=devnet),
+authority: [`8ncr…W31y`](https://explorer.solana.com/address/8ncrDN1qEWxUA4G1cNzRUEDevZu2oAPBkf6Qw6mKW31y?cluster=devnet).
+
+**Цена ребалансировки.** До позиции 2 в vault было ≈ 450 VLT + 199 USDV. Если бы vault просто
+держал токены, при цене 2.139 это стоило бы ≈ 1161.5 USDV. После выхода цены вверх позиция 2
+продала свои VLT по пути, и сейчас у vault ≈ 322.4 VLT + 459.2 USDV ≈ 1148.8 USDV. Разница
+(≈ 12.7 USDV) — непостоянные потери: плата за то, что ликвидность продаёт растущий токен.
+
+### Проверьте себя
+
+- **Почему соотношение токенов в позиции зависит от того, где цена внутри диапазона?** Ниже
+  текущей цены позиция «стоит на покупку» (держит quote), выше — «на продажу» (держит base).
+  Цена у нижней границы — почти всё в base, у верхней — почти всё в quote. Отсюда разные пропорции
+  у позиций 1, 2 и 3.
+- **Что будет, если цена уйдёт выше верхней границы?** Вся ликвидность продана в quote: позиция 2
+  вернула 0 VLT + 455 USDV. Она перестаёт зарабатывать, пока цена не вернётся.
+- **Зачем нужна ребалансировка и кто её делает?** Чтобы ликвидность снова стояла вокруг текущей цены
+  и зарабатывала комиссии. Делает администратор: закрывает старую позицию и открывает новую
+  (`opened_count = 3`). У пользователя для этого нет прав.

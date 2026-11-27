@@ -376,3 +376,66 @@ authority: [`8ncr…W31y`](https://explorer.solana.com/address/8ncrDN1qEWxUA4G1c
 - **Зачем нужна ребалансировка и кто её делает?** Чтобы ликвидность снова стояла вокруг текущей цены
   и зарабатывала комиссии. Делает администратор: закрывает старую позицию и открывает новую
   (`opened_count = 3`). У пользователя для этого нет прав.
+
+---
+
+## Неделя 14 — веб-интерфейс (вариант А)
+
+`app/` — Next.js 16 (App Router) + TypeScript + Tailwind, кошельки через Solana Wallet Adapter
+(Phantom и Solflare подключаются через Wallet Standard). Сеть — devnet.
+
+```bash
+cd app
+cp .env.example .env.local   # при желании: свой RPC, адрес сайта, ключ faucet
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+### Что умеет
+
+**Главная `/` — пользователь**
+
+- подключение Phantom / Solflare (devnet);
+- состояние vault: сколько токенов в хранилище, сколько share выпущено, **цена share**, цена в пуле,
+  статус «депозит и вывод открыты / средства в работе»;
+- мой кошелёк: VLT, мои share и сколько они стоят сейчас в VLT, SOL на комиссии;
+- **Открыть карточку** → **Внести** (показывает, сколько share получите) → **Вывести** (сколько VLT вернётся);
+- статус каждой транзакции со ссылкой на Explorer; ошибки программы показываются текстом из IDL
+  (например, «Средства vault в работе…»);
+- кнопка «Получить 100 тестовых VLT» — `/api/faucet`, работает, если на сервере задан `FAUCET_SECRET_KEY`.
+
+**`/admin` — администратор**
+
+- обмен через Raydium в обе стороны, минимум на выходе = ожидаемое −1% (расчёт тем же симулятором SDK);
+- открыть позицию ±N% вокруг текущей цены на все средства vault;
+- собрать комиссии, закрыть позицию;
+- если подключён не админ — предупреждение: программа всё равно отклонит действие (`NotAdmin`).
+
+Код: `app/src/lib/vault.ts` (чтение состояния, депозит/вывод), `app/src/lib/admin.ts` (Raydium),
+`app/src/components/*`. Логика та же, что в `scripts/0*.ts`, только подписывает кошелёк в браузере.
+
+### Проверка в devnet
+
+- Перед демонстрацией vault возвращён в исходное состояние скриптом `scripts/07-unwind.ts`, который
+  использует **тот же код, что и страница администратора** (`app/src/lib/admin.ts`):
+  закрыть позицию 3 — [4tLinL…EnDU7](https://explorer.solana.com/tx/4tLinLZgm7UAu6mSDDPb4di2METmTAw1gMWtBu74mecCwzaXtRxfs1ayphLtx3EqnD9SRdDnms4oZV3KUAEenDU7?cluster=devnet),
+  обменять 459.198 USDV → VLT — [4dFKhy…B52CpF](https://explorer.solana.com/tx/4dFKhyT6fu5dKCDSxP73wyfpavMH75FHHQkSd7c4FMdZ5kiN4D2fGhSeU5cyAtyYzaoLea7AscqqX7PubHY52CpF?cluster=devnet).
+  Итог: в vault **535.25 VLT на 500 share — цена share 1.0705 VLT** (на старте недели 13 было
+  1.1 → после вывода/ребалансировки и обратного обмена 1.0705; разница — непостоянные потери
+  ребалансировки минус комиссии), `locked = false`.
+- Функции депозита и вывода из `app/src/lib/vault.ts` прогнаны в devnet кошельком user2:
+  внёс 50 VLT → 46.7075 share (50 ÷ 1.0705), вывел все share → 49.999999 VLT (округление вниз на
+  одну минимальную единицу — в пользу vault).
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` — без ошибок; страницы проверены на ширине
+  375 и 1280, светлая и тёмная тема, 404, нет горизонтального скролла.
+
+### Адреса devnet
+
+| | |
+|---|---|
+| Программа | [`GqGc…MRF1`](https://explorer.solana.com/address/GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1?cluster=devnet) |
+| Vault | [`5kZM…fEA`](https://explorer.solana.com/address/5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA?cluster=devnet) |
+| VLT / USDV | [`Ez3k…xtDc`](https://explorer.solana.com/address/Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc?cluster=devnet) / [`8bg9…vfbR`](https://explorer.solana.com/address/8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR?cluster=devnet) |
+| Пул Raydium CLMM | [`9b6F…Ykzi`](https://explorer.solana.com/address/9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi?cluster=devnet) |
+
+Полная схема аккаунтов — в разделах недель 8, 12 и 13; все адреса — в `deployments/devnet.json`.

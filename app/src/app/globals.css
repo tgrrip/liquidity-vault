@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #111827;
+  --muted: #eef1f4;
+  --muted-fg: #4b5563;
+  --border: #dde2e8;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-fg: #ffffff;
+  --accent-soft: #ccfbf1;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --success-fg: #14532d;
+  --warning-soft: #fef3c7;
+  --warning-fg: #78350f;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --danger-fg: #7f1d1d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f14;
+    --surface: #121821;
+    --fg: #e5e9f0;
+    --muted: #1b2330;
+    --muted-fg: #9aa5b4;
+    --border: #263041;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-fg: #042f2e;
+    --accent-soft: #123a37;
+    --success: #4ade80;
+    --success-soft: #12301f;
+    --success-fg: #bbf7d0;
+    --warning-soft: #3a2a0c;
+    --warning-fg: #fde68a;
+    --danger: #f87171;
+    --danger-soft: #3b1414;
+    --danger-fg: #fecaca;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-muted-fg: var(--muted-fg);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-fg: var(--success-fg);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fg: var(--danger-fg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* кнопка кошелька — в цветах сайта */
+.wallet-adapter-button-trigger {
+  background: var(--accent) !important;
+  color: var(--accent-fg) !important;
+  height: 2.5rem !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.875rem !important;
+}

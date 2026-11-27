@@ -1,0 +1,19 @@
+[toolchain]
+package_manager = "yarn"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+liquidity_vault = "GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1"
+
+[programs.devnet]
+liquidity_vault = "GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"

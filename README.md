@@ -81,3 +81,40 @@ blockhash и повторами.
   программа через `invoke_signed` с теми же seeds.
 - **Как найти карточку пользователя?** Посчитать PDA `["member", vault, user]` — см.
   `memberPda()` в `tests/helpers.ts`. Список пользователей хранить не нужно.
+
+---
+
+## Неделя 9 — депозит и share-токены
+
+Инструкция `deposit(amount)` делает три шага:
+
+1. **Считает долю** до перевода (`math.rs`, всё в `u128`, округление вниз — в пользу vault):
+   - первый вкладчик (`supply == 0`): `shares = amount`;
+   - дальше: `shares = amount × share_supply ÷ total_assets`, где `total_assets` — баланс хранилища.
+2. **Переводит токены** `user_base → base_reserve` (`transfer_checked`) — подписывает пользователь.
+3. **Выпускает share** `mint_to → user_shares` — подписывает программа seeds `["vault", base_mint, bump]`.
+
+Затем обновляет `Vault.total_deposited` и `Member.deposited`. `amount == 0` и депозит, который даёт
+0 share, отклоняются (`ZeroAmount`). Чужую карточку подставить нельзя: seeds карточки включают
+адрес подписанта.
+
+### Devnet: сценарий из методички
+
+| Шаг | В vault | Share выпущено | Транзакция |
+|---|---|---|---|
+| admin вносит 1000 | 1000 | 1000 | [2QY93w…ToQ1PR](https://explorer.solana.com/tx/2QY93wvPMqGvVLV5xpspwZKajikfcchxDriME29C6uGR54PQZguCuo23kkhDPoLuajyNGQpSRLYUE3wL1vToQ1PR?cluster=devnet) |
+| vault «заработал» +100 | 1100 | 1000 | [3VtHcy…nbikZ](https://explorer.solana.com/tx/3VtHcynz4LsPCai3aV6ZX6kRTMGMAarQt9cNNKdMN4hZT78oDsd58NH56baFVskrtoXEc4Ko6Cteri1CoW1nbikZ?cluster=devnet) |
+| user2 вносит 110 → **100 share** | 1210 | 1100 | [5tsUc1…xLJJL](https://explorer.solana.com/tx/5tsUc1DzPjZ6Fidupf58E7Cyem8MCYvda2ppUcav9y7Y5pbiw84ZtYukpYrDZHVGdzt9CbVAgLjinbzCBxrfLJJL?cluster=devnet) |
+
+Доход здесь имитирован прямым выпуском базового токена в хранилище; с недели 13 его приносят
+комиссии CLMM-позиции.
+
+### Проверьте себя
+
+- **Почему поздний вкладчик получает share меньше, чем внёс?** Share стоит `total_assets ÷ supply`.
+  После дохода 1100 ÷ 1000 = 1.1 токена за share, поэтому 110 токенов = 100 share. Иначе новичок
+  забрал бы часть дохода, заработанного до него.
+- **Почему перевод подписывает пользователь, а выпуск — программа?** Двигаются токены пользователя —
+  нужна его подпись. Mint authority share-токена — PDA vault, и подписать за неё может только программа.
+- **Какие программы участвуют в транзакции депозита?** `liquidity_vault` → (CPI) Associated Token
+  Program (создание ATA share при первом депозите) и Token Program (`TransferChecked`, `MintTo`).

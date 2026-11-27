@@ -1,7 +1,15 @@
 import * as anchor from "@anchor-lang/core";
 import { Program } from "@anchor-lang/core";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
-import { TOKEN_PROGRAM_ID, createMint, getMint, getAccount } from "@solana/spl-token";
+import {
+  TOKEN_PROGRAM_ID,
+  createMint,
+  getAccount,
+  getAssociatedTokenAddressSync,
+  getMint,
+  getOrCreateAssociatedTokenAccount,
+  mintTo,
+} from "@solana/spl-token";
 import { expect } from "chai";
 import { LiquidityVault } from "../target/types/liquidity_vault";
 import { vaultPdas, memberPda } from "./helpers";
@@ -82,6 +90,95 @@ describe("liquidity_vault", () => {
 
       const vault = await program.account.vault.fetch(pdas.vault);
       expect(vault.memberCount.toNumber()).to.eq(1);
+    });
+  });
+
+  describe("неделя 9: депозит и share-токены", () => {
+    const bob = Keypair.generate();
+    let aliceBase: PublicKey;
+    let bobBase: PublicKey;
+
+    const deposit = (user: Keypair, userBase: PublicKey, amount: number) =>
+      program.methods
+        .deposit(new anchor.BN(amount))
+        .accountsPartial({
+          user: user.publicKey,
+          vault: pdas.vault,
+          member: memberPda(program.programId, pdas.vault, user.publicKey),
+          baseMint,
+          shareMint: pdas.shareMint,
+          baseReserve: pdas.baseReserve,
+          userBase,
+          userShares: getAssociatedTokenAddressSync(pdas.shareMint, user.publicKey),
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .signers([user])
+        .rpc();
+
+    const sharesOf = async (user: PublicKey) =>
+      Number((await getAccount(conn, getAssociatedTokenAddressSync(pdas.shareMint, user))).amount);
+
+    before(async () => {
+      const sig = await conn.requestAirdrop(bob.publicKey, 2 * LAMPORTS_PER_SOL);
+      await conn.confirmTransaction(sig, "confirmed");
+      aliceBase = (await getOrCreateAssociatedTokenAccount(conn, admin, baseMint, alice.publicKey)).address;
+      bobBase = (await getOrCreateAssociatedTokenAccount(conn, admin, baseMint, bob.publicKey)).address;
+      await mintTo(conn, admin, baseMint, aliceBase, admin, 10_000);
+      await mintTo(conn, admin, baseMint, bobBase, admin, 10_000);
+      await program.methods.openMember().accountsPartial({ user: bob.publicKey, vault: pdas.vault }).signers([bob]).rpc();
+    });
+
+    it("нулевой депозит запрещён", async () => {
+      let msg = "";
+      try {
+        await deposit(alice, aliceBase, 0);
+      } catch (e: any) {
+        msg = String(e);
+      }
+      expect(msg).to.contain("ZeroAmount");
+    });
+
+    it("первый вкладчик получает share 1:1", async () => {
+      await deposit(alice, aliceBase, 1_000);
+      expect(await sharesOf(alice.publicKey)).to.eq(1_000);
+      expect(Number((await getAccount(conn, pdas.baseReserve)).amount)).to.eq(1_000);
+      const m = await program.account.member.fetch(memberPda(program.programId, pdas.vault, alice.publicKey));
+      expect(m.deposited.toNumber()).to.eq(1_000);
+    });
+
+    it("после дохода поздний вкладчик получает меньше share: 110 → 100", async () => {
+      // имитируем доход vault: +100 токенов в хранилище (как будто пришли комиссии пула)
+      await mintTo(conn, admin, baseMint, pdas.baseReserve, admin, 100);
+      await deposit(bob, bobBase, 110);
+      expect(await sharesOf(bob.publicKey)).to.eq(100);
+
+      const vault = await program.account.vault.fetch(pdas.vault);
+      expect(vault.totalDeposited.toNumber()).to.eq(1_110);
+      expect(Number((await getMint(conn, pdas.shareMint)).supply)).to.eq(1_100);
+    });
+
+    it("чужую карточку использовать нельзя", async () => {
+      let failed = false;
+      try {
+        await program.methods
+          .deposit(new anchor.BN(10))
+          .accountsPartial({
+            user: bob.publicKey,
+            vault: pdas.vault,
+            member: memberPda(program.programId, pdas.vault, alice.publicKey),
+            baseMint,
+            shareMint: pdas.shareMint,
+            baseReserve: pdas.baseReserve,
+            userBase: bobBase,
+            userShares: getAssociatedTokenAddressSync(pdas.shareMint, bob.publicKey),
+            tokenProgram: TOKEN_PROGRAM_ID,
+          })
+          .signers([bob])
+          .rpc();
+      } catch {
+        failed = true;
+      }
+      expect(failed).to.eq(true);
     });
   });
 });

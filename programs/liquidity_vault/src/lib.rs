@@ -2,6 +2,7 @@ use anchor_lang::prelude::*;
 
 pub mod errors;
 pub mod instructions;
+pub mod math;
 pub mod state;
 
 use instructions::*;
@@ -20,5 +21,10 @@ pub mod liquidity_vault {
     /// Неделя 8. Пользователь заводит свою «карточку» в vault.
     pub fn open_member(ctx: Context<OpenMember>) -> Result<()> {
         open_member_handler(ctx)
+    }
+
+    /// Неделя 9. Внести базовый токен и получить share-токены пропорционально доле.
+    pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        deposit_handler(ctx, amount)
     }
 }

@@ -36,8 +36,15 @@ const u64 = (n: number) => {
   return b;
 };
 
-// аренда считается локально: публичный RPC режет getMinimumBalanceForRentExemption по лимиту
-const rentExempt = (space: number) => (128 + space) * 6960; // с запасом: лишнее вернётся при закрытии
+// аренда: берём из RPC, при лимите 429 — по текущей ставке devnet (5080 лампортов/байт)
+let rentConn: Connection;
+const rentExempt = async (space: number) => {
+  try {
+    return await rentConn.getMinimumBalanceForRentExemption(space);
+  } catch {
+    return (128 + space) * 5080;
+  }
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -94,6 +101,7 @@ async function main() {
   const bufferKpPath = path.join("keys", "buffer.json");
 
   const conn = new Connection(RPC, { commitment: "confirmed", disableRetryOnRateLimit: true });
+  rentConn = conn;
   const payer = loadWallet();
   const programKp = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(programKpPath, "utf8"))));
   const so = fs.readFileSync(soPath);
@@ -114,7 +122,7 @@ async function main() {
   const bufInfo = await conn.getAccountInfo(buffer);
   if (!bufInfo) {
     const space = BUFFER_META + so.length;
-    const lamports = rentExempt(space);
+    const lamports = await rentExempt(space);
     const tx = new Transaction().add(
       SystemProgram.createAccount({ fromPubkey: payer.publicKey, newAccountPubkey: buffer, lamports, space, programId: LOADER }),
       new TransactionInstruction({
@@ -166,7 +174,7 @@ async function main() {
   let sig: string;
   if (!programInfo) {
     // первый деплой: создаём аккаунт программы и DeployWithMaxDataLen
-    const lamports = rentExempt(36);
+    const lamports = await rentExempt(36);
     const tx = new Transaction().add(
       SystemProgram.createAccount({
         fromPubkey: payer.publicKey,
@@ -202,11 +210,11 @@ async function main() {
           keys: [
             { pubkey: programData, isSigner: false, isWritable: true },
             { pubkey: programKp.publicKey, isSigner: false, isWritable: true },
-            { pubkey: payer.publicKey, isSigner: true, isWritable: false },
             { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
             { pubkey: payer.publicKey, isSigner: true, isWritable: true },
           ],
-          data: Buffer.concat([u32(9), u32(need)]), // ExtendProgramChecked
+          // ExtendProgram (6); ExtendProgramChecked (9) в devnet пока не активирован
+          data: Buffer.concat([u32(6), u32(need)]),
         }),
       );
       await send(conn, tx, [payer], "extend");

@@ -7,5 +7,10 @@
   "baseReserve": "7vWXmrsw89u5J53z4uUtfCErp6jY5iDmJswGaYugJ9wM",
   "adminMember": "6qhzTvCDL75CjMdzuofLdRU3mfx4jJrsXjUxjmaLRtp3",
   "txCreateVault": "5RTVTyMihsNCfAYL9SiKswcRF35PQHDoPUCehuXrFAUwd8fpDkQF4UNgEg4uvMyhM4iGJKAbB56t2vdxAV2qexBf",
-  "txOpenMember": "3rmaynWr6RxWZZeSccNzLtrQf76Qfhmig7rn5ZizuhQf3hV5EX6QP49XrjDSnRV5W6iasEfqsCSxGGTPxdY9P3ko"
+  "txOpenMember": "3rmaynWr6RxWZZeSccNzLtrQf76Qfhmig7rn5ZizuhQf3hV5EX6QP49XrjDSnRV5W6iasEfqsCSxGGTPxdY9P3ko",
+  "user2": "qf5zgB4p8GV1WGw1NmAxwnawNxoiecs4VseVui5RRPy",
+  "user2Member": "CKQxMVk3yZDjrM3NPNjspi6fV8P3dcxESgBz8jpZoz4H",
+  "txDepositAdmin": "2QY93wvPMqGvVLV5xpspwZKajikfcchxDriME29C6uGR54PQZguCuo23kkhDPoLuajyNGQpSRLYUE3wL1vToQ1PR",
+  "txIncome": "3VtHcynz4LsPCai3aV6ZX6kRTMGMAarQt9cNNKdMN4hZT78oDsd58NH56baFVskrtoXEc4Ko6Cteri1CoW1nbikZ",
+  "txDepositUser2": "5tsUc1DzPjZ6Fidupf58E7Cyem8MCYvda2ppUcav9y7Y5pbiw84ZtYukpYrDZHVGdzt9CbVAgLjinbzCBxrfLJJL"
 }

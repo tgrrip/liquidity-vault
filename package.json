@@ -4,7 +4,8 @@
   "license": "MIT",
   "scripts": {
     "deploy": "ts-node --transpile-only scripts/deploy-program.ts",
-    "week08": "ts-node --transpile-only scripts/01-create-vault.ts"
+    "week08": "ts-node --transpile-only scripts/01-create-vault.ts",
+    "week09": "ts-node --transpile-only scripts/02-deposit.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

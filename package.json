@@ -6,12 +6,16 @@
     "deploy": "ts-node --transpile-only scripts/deploy-program.ts",
     "week08": "ts-node --transpile-only scripts/01-create-vault.ts",
     "week09": "ts-node --transpile-only scripts/02-deposit.ts",
-    "week10": "ts-node --transpile-only scripts/03-withdraw.ts"
+    "week10": "ts-node --transpile-only scripts/03-withdraw.ts",
+    "week11": "ts-node --transpile-only scripts/04-create-pool.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
+    "@raydium-io/raydium-sdk-v2": "^0.2.87-alpha",
     "@solana/spl-token": "^0.4.13",
-    "@solana/web3.js": "^1.98.0"
+    "@solana/web3.js": "^1.98.0",
+    "bn.js": "^5.2.5",
+    "decimal.js": "^10.6.0"
   },
   "devDependencies": {
     "@types/bn.js": "^5.1.6",

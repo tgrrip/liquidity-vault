@@ -14,5 +14,31 @@
   "txIncome": "3VtHcynz4LsPCai3aV6ZX6kRTMGMAarQt9cNNKdMN4hZT78oDsd58NH56baFVskrtoXEc4Ko6Cteri1CoW1nbikZ",
   "txDepositUser2": "5tsUc1DzPjZ6Fidupf58E7Cyem8MCYvda2ppUcav9y7Y5pbiw84ZtYukpYrDZHVGdzt9CbVAgLjinbzCBxrfLJJL",
   "txWithdrawUser2": "2Y4KcYAY8X5mpak6abWUoembvg3baUrnr6n22LwyFisQ2gzBEWxgS5hBPjLGmm36RGwomSWUWnrWqr4AQVLAJD4S",
-  "txWithdrawAdmin": "2sC2ui8czs6edd8JHtQ82xTisAbUyhQswPf9eZ9Du48uzxoMfpUcpDSrc7rT3EP8aRCSr7Edo3snfKPuUCKR61UV"
+  "txWithdrawAdmin": "2sC2ui8czs6edd8JHtQ82xTisAbUyhQswPf9eZ9Du48uzxoMfpUcpDSrc7rT3EP8aRCSr7Edo3snfKPuUCKR61UV",
+  "quoteMint": "8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR",
+  "txMintTestTokens": "WxZjH9ExFjFtvJrJ5jhnVLAzgSTDGtrnbfDjoBJaEF9DXXDEkLB5XVRN9WcbsaZzgSsDNBCfWR3x8DfvEXEZ9MH",
+  "poolId": "9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi",
+  "txCreatePool": "51cZtMLoMSsTc1R8pQMEULMcj2mH6YbMABjSsSK9gptJYDt67Pq4dC2DixaJX9QW6pTd6wWXU1cwu1bSKGwzzYWf",
+  "manualPositionNft": "83cD6P7XXob6qXdHmSuRSUp2q8S78azLx6c33j8qziqv",
+  "txManualPosition": "3KvsrzuHRhPnLJ7bAygRAR7Rgs2aLdkbXewuennfH6K1DLe2CFQqxkYRi8dNk6Fhc265yK5nDjoAvbpUmnErnLyp",
+  "manualRange": {
+    "tickLower": -8040,
+    "tickUpper": -6000,
+    "priceLowUsdvPerVlt": 1.8220641412899483,
+    "priceHighUsdvPerVlt": 2.2343711027602864
+  },
+  "pool": {
+    "id": "9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi",
+    "programId": "DRayAUgENGQBKVaX8owNhgzkEDyoHTGVEGHVJT1E9pfH",
+    "ammConfig": "CD4aJtX11cqTCAc83nxSPkkh5JW2yjD6uwHeovjqQ1qu",
+    "mintA": "8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR",
+    "mintB": "Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc",
+    "vaultA": "5Jy1jpEHFYyrMLm6vBa4NbDNbLkH4TTNkArJoeqDsz4n",
+    "vaultB": "ECEe5oJ6iMjPErEWQrpyL9r3bpnc2TJ86HJKwx3gdVZe",
+    "observation": "C82uJAnnBkJfs1eM73YqQsq6kUn8BtCJmsnqkdSAuofu",
+    "exBitmap": "H4KTYz6wB8M6ty5JkwWYLf2XRyamYqpdfBbV7h7M9P9N",
+    "tickSpacing": 60,
+    "tradeFeeRate": 2500
+  },
+  "poolPriceUsdvPerVlt": 2
 }

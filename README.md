@@ -166,3 +166,57 @@ blockhash и повторами.
 - **Почему админ не может забрать токены своей подписью?** Authority хранилища — PDA vault, а не
   админ. Token Program отклонит перевод (тест «администратор не может перевести токены…»).
   В программе нет инструкции, которая отдала бы токены кому-то, кроме владельца share.
+
+---
+
+## Неделя 11 — AMM и концентрированная ликвидность
+
+Скрипт `scripts/04-create-pool.ts` на официальном Raydium SDK v2 (по образцу `raydium-sdk-V2-demo/src/clmm`,
+подключение к devnet — `scripts/raydium.ts`):
+
+1. Второй тестовый токен **USDV** (6 знаков) и баланс обоих токенов на кошельке.
+2. CLMM-пул **USDV / VLT**: конфиг devnet `CD4a…Q1qu` — комиссия **0.25%**, `tickSpacing = 60`,
+   начальная цена **1 VLT = 2 USDV**.
+3. Ручная позиция со своего кошелька в диапазоне вокруг текущей цены.
+
+| | Адрес |
+|---|---|
+| VLT (базовый токен vault, mintB пула) | [`Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc`](https://explorer.solana.com/address/Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc?cluster=devnet) |
+| USDV (второй токен, mintA пула) | [`8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR`](https://explorer.solana.com/address/8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR?cluster=devnet) |
+| CLMM-пул | [`9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi`](https://explorer.solana.com/address/9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi?cluster=devnet) |
+| Программа Raydium CLMM (devnet) | [`DRayAUgENGQBKVaX8owNhgzkEDyoHTGVEGHVJT1E9pfH`](https://explorer.solana.com/address/DRayAUgENGQBKVaX8owNhgzkEDyoHTGVEGHVJT1E9pfH?cluster=devnet) |
+| NFT ручной позиции (Token-2022) | [`83cD6P7XXob6qXdHmSuRSUp2q8S78azLx6c33j8qziqv`](https://explorer.solana.com/address/83cD6P7XXob6qXdHmSuRSUp2q8S78azLx6c33j8qziqv?cluster=devnet) |
+| Создание пула | [51cZtM…zzYWf](https://explorer.solana.com/tx/51cZtMLoMSsTc1R8pQMEULMcj2mH6YbMABjSsSK9gptJYDt67Pq4dC2DixaJX9QW6pTd6wWXU1cwu1bSKGwzzYWf?cluster=devnet) |
+| Открытие позиции | [3Kvsrz…nLyp](https://explorer.solana.com/tx/3KvsrzuHRhPnLJ7bAygRAR7Rgs2aLdkbXewuennfH6K1DLe2CFQqxkYRi8dNk6Fhc265yK5nDjoAvbpUmnErnLyp?cluster=devnet) |
+
+Хранилища пула, observation и tick-array bitmap записаны в `deployments/devnet.json → pool` —
+они нужны для CPI на неделях 12–13.
+
+### Цена и диапазон
+
+- Mint'ы в пуле упорядочены по адресу: **mintA = USDV, mintB = VLT**, поэтому Raydium хранит цену как
+  «VLT за 1 USDV» = **0.5**. В привычных единицах — **2 USDV за 1 VLT**.
+- Диапазон позиции: тики **−8040 … −6000** → **1.822 … 2.234 USDV за VLT** (≈ −9% … +12%).
+  Хотели ±10%, но границы должны быть кратны `tickSpacing = 60`, поэтому они округлились до ближайших
+  допустимых тиков — отсюда асимметрия.
+- В позицию легло **2000 VLT + 3378.15 USDV**. Соотношение не 1 : 2, потому что текущая цена стоит
+  в диапазоне не по центру: чем ближе цена к одной границе, тем больше в позиции того токена,
+  который при движении к ней «продаётся».
+
+**Почему такой диапазон.** Это тестовая пара без внешнего рынка, цену двигают только наши обмены на
+неделях 12–13. ±10% достаточно узко, чтобы ликвидность была плотной (обмены почти не сдвигают цену
+и позиция зарабатывает), и достаточно широко, чтобы несколько тестовых обменов не вывели цену за
+границы. Плюс при `tickSpacing = 60` одна tick array покрывает 3600 тиков (≈ ±40% цены): весь
+диапазон лежит в двух соседних массивах (`-10800` и `-7200`), и для обмена хватает одного-двух массивов.
+
+### Проверьте себя
+
+- **Чем CLMM отличается от простого пула?** В `x·y=k` ликвидность размазана по всем ценам от 0 до ∞.
+  В CLMM провайдер выбирает диапазон, и вся его ликвидность работает только там — на ту же сумму
+  она глубже и получает больше комиссий.
+- **Что будет, когда цена выйдет из диапазона?** Позиция целиком превратится в один токен (тот,
+  который дешевеет), перестанет участвовать в обменах и зарабатывать, пока цена не вернётся или
+  диапазон не переставят.
+- **Почему узкий диапазон зарабатывает больше, но требует внимания?** Та же сумма на меньшем
+  интервале цен = больше ликвидности на тик = больше доля в каждой комиссии. Но цена чаще выходит
+  за узкие границы, и позицию приходится ребалансировать.

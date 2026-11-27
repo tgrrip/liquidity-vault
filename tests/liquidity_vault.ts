@@ -9,6 +9,7 @@ import {
   getMint,
   getOrCreateAssociatedTokenAccount,
   mintTo,
+  transfer,
 } from "@solana/spl-token";
 import { expect } from "chai";
 import { LiquidityVault } from "../target/types/liquidity_vault";
@@ -179,6 +180,64 @@ describe("liquidity_vault", () => {
         failed = true;
       }
       expect(failed).to.eq(true);
+    });
+
+    describe("неделя 10: CPI и вывод", () => {
+      const withdraw = (user: Keypair, userBase: PublicKey, shares: number) =>
+        program.methods
+          .withdraw(new anchor.BN(shares))
+          .accountsPartial({
+            user: user.publicKey,
+            vault: pdas.vault,
+            member: memberPda(program.programId, pdas.vault, user.publicKey),
+            baseMint,
+            shareMint: pdas.shareMint,
+            baseReserve: pdas.baseReserve,
+            userBase,
+            userShares: getAssociatedTokenAddressSync(pdas.shareMint, user.publicKey),
+            tokenProgram: TOKEN_PROGRAM_ID,
+          })
+          .signers([user])
+          .rpc();
+
+      const baseOf = async (acc: PublicKey) => Number((await getAccount(conn, acc)).amount);
+
+      it("нельзя вернуть больше share, чем есть", async () => {
+        let msg = "";
+        try {
+          await withdraw(bob, bobBase, 101);
+        } catch (e: any) {
+          msg = String(e);
+        }
+        expect(msg).to.contain("InsufficientShares");
+      });
+
+      it("администратор не может перевести токены из хранилища своей подписью", async () => {
+        let failed = false;
+        try {
+          await transfer(conn, admin, pdas.baseReserve, aliceBase, admin, 100);
+        } catch {
+          failed = true;
+        }
+        expect(failed).to.eq(true);
+      });
+
+      it("bob возвращает 100 share и получает 110 (1210 × 100 ÷ 1100)", async () => {
+        const before = await baseOf(bobBase);
+        await withdraw(bob, bobBase, 100);
+        expect((await baseOf(bobBase)) - before).to.eq(110);
+        expect(await sharesOf(bob.publicKey)).to.eq(0);
+        expect(Number((await getMint(conn, pdas.shareMint)).supply)).to.eq(1_000);
+      });
+
+      it("alice забирает 1000 share → 1100: её вклад плюс весь доход", async () => {
+        const before = await baseOf(aliceBase);
+        await withdraw(alice, aliceBase, 1_000);
+        expect((await baseOf(aliceBase)) - before).to.eq(1_100);
+        expect(await baseOf(pdas.baseReserve)).to.eq(0);
+        const m = await program.account.member.fetch(memberPda(program.programId, pdas.vault, alice.publicKey));
+        expect(m.deposited.toNumber()).to.eq(0);
+      });
     });
   });
 });

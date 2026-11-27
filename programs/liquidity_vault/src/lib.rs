@@ -27,4 +27,9 @@ pub mod liquidity_vault {
     pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         deposit_handler(ctx, amount)
     }
+
+    /// Неделя 10. Вернуть share-токены и забрать свою долю (CPI: burn + transfer от имени PDA).
+    pub fn withdraw(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
+        withdraw_handler(ctx, shares)
+    }
 }

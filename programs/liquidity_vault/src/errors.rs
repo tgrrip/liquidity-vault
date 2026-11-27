@@ -8,4 +8,6 @@ pub enum VaultError {
     NotAdmin,
     #[msg("Арифметическое переполнение")]
     MathOverflow,
+    #[msg("Недостаточно share-токенов")]
+    InsufficientShares,
 }

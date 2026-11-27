@@ -118,3 +118,51 @@ blockhash и повторами.
   нужна его подпись. Mint authority share-токена — PDA vault, и подписать за неё может только программа.
 - **Какие программы участвуют в транзакции депозита?** `liquidity_vault` → (CPI) Associated Token
   Program (создание ATA share при первом депозите) и Token Program (`TransferChecked`, `MintTo`).
+
+---
+
+## Неделя 10 — CPI и вывод из vault
+
+`withdraw(shares)`:
+
+1. `amount = shares × total_assets ÷ share_supply` (округление вниз, `math.rs`).
+2. **CPI `burn`** share-токенов пользователя — подписывает **пользователь**: его подпись из внешней
+   транзакции «передаётся» в Token Program.
+3. **CPI `transfer_checked`** из хранилища пользователю — подписывает **программа** за PDA vault
+   (`invoke_signed` с seeds `["vault", base_mint, bump]`).
+4. `Vault.total_deposited` и `Member.deposited` уменьшаются (не ниже нуля: при доходе выводят больше,
+   чем внесли).
+
+Проверки: `shares > 0`, у пользователя хватает share (`InsufficientShares`), карточка и ATA —
+именно его.
+
+### Devnet
+
+| Шаг | Получено | В vault / share после | Транзакция |
+|---|---|---|---|
+| user2 возвращает 100 share | **110** (100 × 1210 ÷ 1100) | 1100 / 1000 | [2Y4KcY…AJD4S](https://explorer.solana.com/tx/2Y4KcYAY8X5mpak6abWUoembvg3baUrnr6n22LwyFisQ2gzBEWxgS5hBPjLGmm36RGwomSWUWnrWqr4AQVLAJD4S?cluster=devnet) |
+| admin возвращает 500 share | 550 | 550 / 500 | [2sC2ui…R61UV](https://explorer.solana.com/tx/2sC2ui8czs6edd8JHtQ82xTisAbUyhQswPf9eZ9Du48uzxoMfpUcpDSrc7rT3EP8aRCSr7Edo3snfKPuUCKR61UV?cluster=devnet) |
+
+Цена share после каждого вывода остаётся 1.1 — вывод не задевает долю оставшихся.
+
+### Какие CPI видны в транзакции вывода
+
+В Explorer у транзакции user2 → *Instruction #1 (liquidity_vault: withdraw)* → **inner instructions**:
+
+| # | Программа | Инструкция | Кто подписал |
+|---|---|---|---|
+| 1.1 | Token Program | `burn` 100 share с ATA user2 | user2 (подпись внешней транзакции) |
+| 1.2 | Token Program | `transferChecked` 110 токенов `7vWX…9wM` (хранилище) → ATA user2 | PDA vault `5kZM…fEA` — `invoke_signed` |
+
+Подписи PDA в списке подписантов транзакции нет: у неё нет ключа, Token Program принимает её как
+подписанта только потому, что вызов пришёл из программы-владельца с правильными seeds.
+
+### Проверьте себя
+
+- **Что такое CPI и зачем он нужен?** Вызов одной программы из другой. Vault не двигает токены
+  сам, он просит Token Program — и так же на неделях 12–13 попросит Raydium.
+- **Когда подписывает пользователь, а когда программа?** Свои токены (сжигание share) — пользователь.
+  Токены vault (хранилище, mint authority) — программа за PDA.
+- **Почему админ не может забрать токены своей подписью?** Authority хранилища — PDA vault, а не
+  админ. Token Program отклонит перевод (тест «администратор не может перевести токены…»).
+  В программе нет инструкции, которая отдала бы токены кому-то, кроме владельца share.

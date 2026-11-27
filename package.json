@@ -5,7 +5,8 @@
   "scripts": {
     "deploy": "ts-node --transpile-only scripts/deploy-program.ts",
     "week08": "ts-node --transpile-only scripts/01-create-vault.ts",
-    "week09": "ts-node --transpile-only scripts/02-deposit.ts"
+    "week09": "ts-node --transpile-only scripts/02-deposit.ts",
+    "week10": "ts-node --transpile-only scripts/03-withdraw.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

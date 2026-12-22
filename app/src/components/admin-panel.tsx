@@ -2,7 +2,7 @@
 
 import { useConnection } from "@solana/wallet-adapter-react";
 import { useState } from "react";
-import { ADDR, UNIT, explorerAddr } from "@/lib/addresses";
+import { UNIT, explorerAddr } from "@/lib/addresses";
 import { buildOpenPosition, ixClosePosition, ixCollectFees, ixSwap, quoteSwap } from "@/lib/admin";
 import { useSender, useVaultData } from "@/lib/hooks";
 import { AmountInput, Button, Card, Stat, fmt } from "./ui";
@@ -19,7 +19,8 @@ export function AdminPanel() {
   const [range, setRange] = useState("5");
   const [quote, setQuote] = useState<string | null>(null);
 
-  const isAdmin = !!publicKey && publicKey.equals(ADDR.admin);
+  // администратор читается из аккаунта Vault: после set_admin кнопки работают у нового кошелька
+  const isAdmin = !!publicKey && !!vault && publicKey.equals(vault.admin);
   const busy = tx.state === "pending";
   const pos = vault?.position;
   const amountNum = Number(amount);
@@ -35,10 +36,10 @@ export function AdminPanel() {
   return (
     <div className="grid gap-4">
       <VaultStats vault={vault} />
-      {!isAdmin && (
+      {vault && !isAdmin && (
         <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
           Этот кошелёк не администратор vault — программа отклонит действия (NotAdmin). Администратор:{" "}
-          <span className="font-mono">{ADDR.admin.toBase58().slice(0, 8)}…</span>
+          <span className="font-mono">{vault.admin.toBase58().slice(0, 8)}…</span>
         </p>
       )}
 

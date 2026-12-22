@@ -168,5 +168,9 @@
   "position": "A5iAL8H6MHJSYHfX1ndCst4utFozwoB9iL7Fkkq8ctA2",
   "authority": "8ncrDN1qEWxUA4G1cNzRUEDevZu2oAPBkf6Qw6mKW31y",
   "txUnwindClose": "4tLinLZgm7UAu6mSDDPb4di2METmTAw1gMWtBu74mecCwzaXtRxfs1ayphLtx3EqnD9SRdDnms4oZV3KUAEenDU7",
-  "txUnwindSwap": "4dFKhyT6fu5dKCDSxP73wyfpavMH75FHHQkSd7c4FMdZ5kiN4D2fGhSeU5cyAtyYzaoLea7AscqqX7PubHY52CpF"
+  "txUnwindSwap": "4dFKhyT6fu5dKCDSxP73wyfpavMH75FHHQkSd7c4FMdZ5kiN4D2fGhSeU5cyAtyYzaoLea7AscqqX7PubHY52CpF",
+  "faucetReserve": "z535N6VmPgwxYbrTmCSTTu9ELsYdTng8HUWJCNuohpz",
+  "txInitFaucet": "4vWtNRNBw6JeQmyrCrLeeAfM8jgsmnGLWD9yvGQR4fy262ZzmxbScJSg5XS8sD2rDMqCW7MhLTu9tzv7qQpoYDiz",
+  "txFundFaucet": "2YbRfFFYGsZX9trCL2NoZVsiSnhRnU6CsDsUGcYXuUM3YbaZQ513dmgAkwcPLem1gCbMGbsmRT5xFjN2Bh1E22Xg",
+  "txClaimUser2": "wfQwM6e1k9Y4G7gMJ6CgJer54E7DFjDD7pV6zKpTCWewDhNmKkomBUCwNQ2kwJLBRnWuCuUhcqVw4v5owoNvXur"
 }

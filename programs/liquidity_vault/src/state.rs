@@ -8,6 +8,17 @@ pub const STRATEGY_SEED: &[u8] = b"strategy";
 pub const POSITION_SEED: &[u8] = b"position";
 pub const AUTHORITY_SEED: &[u8] = b"authority";
 pub const WORK_SEED: &[u8] = b"work";
+pub const FAUCET_SEED: &[u8] = b"faucet";
+pub const CLAIM_SEED: &[u8] = b"claim";
+
+/// Отметка, что кошелёк уже получил тестовые токены из faucet. PDA: ["claim", vault, user].
+#[account]
+#[derive(InitSpace)]
+pub struct FaucetClaim {
+    pub user: Pubkey,
+    pub amount: u64,
+    pub bump: u8,
+}
 
 /// Позиция vault в CLMM-пуле (неделя 13). PDA: ["position", vault].
 ///

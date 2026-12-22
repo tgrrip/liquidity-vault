@@ -20,4 +20,8 @@ pub enum VaultError {
     PositionAlreadyOpen,
     #[msg("Позиция не открыта")]
     PositionNotOpen,
+    #[msg("Некорректный адрес нового администратора")]
+    InvalidAdmin,
+    #[msg("В faucet закончились тестовые токены")]
+    FaucetEmpty,
 }

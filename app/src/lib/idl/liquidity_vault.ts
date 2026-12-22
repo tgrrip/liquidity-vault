@@ -14,6 +14,159 @@ export type LiquidityVault = {
   },
   "instructions": [
     {
+      "name": "claimTestTokens",
+      "docs": [
+        "Получить тестовые токены из faucet — один раз на кошелёк."
+      ],
+      "discriminator": [
+        214,
+        44,
+        182,
+        173,
+        157,
+        35,
+        25,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "baseMint",
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "faucetReserve",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  117,
+                  99,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "claim",
+          "docs": [
+            "Отметка «уже получал»: второй claim упадёт на init — аккаунт уже существует."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  108,
+                  97,
+                  105,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "userBase",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "user"
+              },
+              {
+                "kind": "account",
+                "path": "tokenProgram"
+              },
+              {
+                "kind": "account",
+                "path": "baseMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "tokenProgram"
+        },
+        {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "closePosition",
       "docs": [
         "Неделя 13. Вывести всю ликвидность (не меньше минимумов) и закрыть позицию."
@@ -708,6 +861,75 @@ export type LiquidityVault = {
       ]
     },
     {
+      "name": "initFaucet",
+      "docs": [
+        "Создать хранилище faucet тестового токена (админ)."
+      ],
+      "discriminator": [
+        122,
+        64,
+        137,
+        151,
+        7,
+        139,
+        100,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "baseMint",
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "faucetReserve",
+          "docs": [
+            "Хранилище faucet; пополняется обычным переводом или mint_to от mint authority."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  117,
+                  99,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "openMember",
       "docs": [
         "Неделя 8. Пользователь заводит свою «карточку» в vault."
@@ -1046,6 +1268,41 @@ export type LiquidityVault = {
         {
           "name": "amountQuoteMax",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "setAdmin",
+      "docs": [
+        "Передать права администратора vault другому кошельку."
+      ],
+      "discriminator": [
+        251,
+        163,
+        0,
+        52,
+        91,
+        194,
+        187,
+        92
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "newAdmin",
+          "type": "pubkey"
         }
       ]
     },
@@ -1433,6 +1690,19 @@ export type LiquidityVault = {
   ],
   "accounts": [
     {
+      "name": "faucetClaim",
+      "discriminator": [
+        88,
+        39,
+        189,
+        221,
+        15,
+        215,
+        24,
+        248
+      ]
+    },
+    {
       "name": "member",
       "discriminator": [
         54,
@@ -1486,6 +1756,19 @@ export type LiquidityVault = {
     }
   ],
   "events": [
+    {
+      "name": "adminChanged",
+      "discriminator": [
+        232,
+        34,
+        31,
+        226,
+        62,
+        18,
+        19,
+        114
+      ]
+    },
     {
       "name": "deposited",
       "discriminator": [
@@ -1610,9 +1893,35 @@ export type LiquidityVault = {
       "code": 6008,
       "name": "positionNotOpen",
       "msg": "Позиция не открыта"
+    },
+    {
+      "code": 6009,
+      "name": "invalidAdmin",
+      "msg": "Некорректный адрес нового администратора"
+    },
+    {
+      "code": 6010,
+      "name": "faucetEmpty",
+      "msg": "В faucet закончились тестовые токены"
     }
   ],
   "types": [
+    {
+      "name": "adminChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oldAdmin",
+            "type": "pubkey"
+          },
+          {
+            "name": "newAdmin",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
     {
       "name": "deposited",
       "type": {
@@ -1637,6 +1946,29 @@ export type LiquidityVault = {
           {
             "name": "shareSupplyBefore",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "faucetClaim",
+      "docs": [
+        "Отметка, что кошелёк уже получил тестовые токены из faucet. PDA: [\"claim\", vault, user]."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
           }
         ]
       }

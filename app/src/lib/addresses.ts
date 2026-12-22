@@ -3,7 +3,6 @@ import { PublicKey } from "@solana/web3.js";
 /** Публичные адреса devnet (источник — deployments/devnet.json в корне репозитория). */
 export const ADDR = {
   program: new PublicKey("GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1"),
-  admin: new PublicKey("A8KgRCLXAqAEKrxjYr3mgforwTMXQrBKk7bEVZ8FLU6k"),
   baseMint: new PublicKey("Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc"),
   quoteMint: new PublicKey("8bg9NPpUArA1Ht1mBiDJBDcrbMFPDjGgu7kSaCthvfbR"),
   vault: new PublicKey("5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA"),
@@ -40,6 +39,15 @@ export const explorerAddr = (a: PublicKey | string) =>
 export const memberPda = (owner: PublicKey) =>
   PublicKey.findProgramAddressSync(
     [Buffer.from("member"), ADDR.vault.toBuffer(), owner.toBuffer()],
+    ADDR.program,
+  )[0];
+
+/** Хранилище faucet тестового VLT и отметка «кошелёк уже получал». */
+export const faucetPda = () =>
+  PublicKey.findProgramAddressSync([Buffer.from("faucet"), ADDR.vault.toBuffer()], ADDR.program)[0];
+export const claimPda = (owner: PublicKey) =>
+  PublicKey.findProgramAddressSync(
+    [Buffer.from("claim"), ADDR.vault.toBuffer(), owner.toBuffer()],
     ADDR.program,
   )[0];
 

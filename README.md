@@ -1,31 +1,150 @@
 # Liquidity Vault
 
-Учебный vault на Solana (Anchor 1.2.2, devnet). Пользователи вносят токен в общий «котёл» и получают
-share-токены — квитанцию о своей доле. Администратор размещает средства в CLMM-пуле Raydium,
-комиссии увеличивают котёл, и каждый share-токен начинает стоить дороже.
+DeFi-vault на Solana (Anchor 1.2.2, devnet): пользователи вносят токен VLT в общий «котёл» и получают
+**share-токены** — квитанцию о своей доле. Администратор меняет часть средств через **Raydium CLMM** и
+держит позицию в выбранном ценовом диапазоне. Комиссии пула увеличивают котёл, и каждый share
+начинает стоить больше VLT. Забрать токены может только владелец share: все хранилища принадлежат
+PDA программы, у которых нет приватного ключа.
 
 | | |
 |---|---|
-| Программа (devnet) | [`GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1`](https://explorer.solana.com/address/GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1?cluster=devnet) |
-| Сеть | devnet (тесты — localnet) |
+| Сайт (devnet) | VERCEL_URL |
+| Программа | [`GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1`](https://explorer.solana.com/address/GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1?cluster=devnet) |
+| Vault | [`5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA`](https://explorer.solana.com/address/5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA?cluster=devnet) |
+| Пул Raydium CLMM USDV/VLT | [`9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi`](https://explorer.solana.com/address/9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi?cluster=devnet) |
 | Все публичные адреса | [`deployments/devnet.json`](deployments/devnet.json) |
+| Сценарий Demo Day | [`DEMO.md`](DEMO.md) |
+
+## Содержание
+
+- [Как это работает](#как-это-работает) · [Архитектура и аккаунты](#архитектура-и-аккаунты)
+- [Запуск](#запуск) · [Безопасность](#безопасность) · [Использование ИИ](#использование-ии) · [Вклад](#вклад)
+- По неделям: [8](#неделя-8--каркас-vault) · [9](#неделя-9--депозит-и-share-токены) · [10](#неделя-10--cpi-и-вывод-из-vault) · [11](#неделя-11--amm-и-концентрированная-ликвидность) · [12](#неделя-12--swap-через-raydium) · [13](#неделя-13--позиция-в-clmm-пуле) · [14](#неделя-14--веб-интерфейс-вариант-а) · [15 — Demo Day](DEMO.md)
+
+## Как это работает
+
+```
+ пользователь                         vault (программа)                       Raydium CLMM
+ ───────────                          ─────────────────                       ────────────
+ claim_test_tokens ──100 VLT (1 раз)── faucet ["faucet", vault]
+ deposit(VLT) ─────────────────────►  base_reserve   ── mint share ──► пользователю
+                                       │  admin: swap(min_out) ─CPI swap_v2──► пул
+                                       │  admin: open_position ─CPI──────────► позиция (NFT у PDA)
+                                       │  admin: collect_fees  ◄─комиссии───── позиция
+                                       │  admin: close_position ◄─ликвидность─ позиция
+ withdraw(share) ◄─────────────────── base_reserve   ◄─ burn share
+```
+
+- **Цена share** = `VLT в хранилище ÷ выпущено share`. Депозит: `share = amount × supply ÷ assets`
+  (первый вкладчик — 1:1). Вывод: `amount = share × assets ÷ supply`. Всё в `u128`, округление вниз —
+  в пользу vault (`programs/liquidity_vault/src/math.rs`, юнит-тесты там же).
+- Пока средства «в работе» (лежит второй токен или открыта позиция), `strategy.locked = true`:
+  депозит и вывод закрыты, иначе доля посчиталась бы по неполной стоимости. Перед выводом админ
+  закрывает позицию и меняет USDV обратно в VLT (упрощение учебной версии).
+
+## Архитектура и аккаунты
+
+| Аккаунт | Seeds | Что хранит | Кто распоряжается |
+|---|---|---|---|
+| `Vault` | `["vault", base_mint]` | админ, mint'ы, адреса хранилищ, учёт | программа; authority всех токенов vault |
+| share mint | `["share_mint", vault]` | share-токен | выпускает только PDA `Vault` |
+| `base_reserve` | `["reserve", vault, base_mint]` | внесённые VLT | PDA `Vault` |
+| `quote_reserve` | `["reserve", vault, quote_mint]` | USDV после обмена | PDA `Vault` |
+| `Member` | `["member", vault, user]` | сколько внёс пользователь | программа |
+| `Strategy` | `["strategy", vault]` | пул, второй токен, флаг `locked` | программа |
+| `VaultPosition` | `["position", vault]` | NFT позиции, тики, ликвидность, комиссии | программа |
+| authority | `["authority", vault]` | без данных; владелец NFT позиции, платит ренту в Raydium | PDA (invoke_signed) |
+| work-счета | `["work", vault, mint]` | временные счета authority при открытии позиции | PDA authority |
+| faucet | `["faucet", vault]` | тестовые VLT для демо (не влияет на цену share) | PDA `Vault` |
+| `FaucetClaim` | `["claim", vault, user]` | отметка «уже получал» | программа |
+
+| Инструкция | Кто | Неделя |
+|---|---|---|
+| `create_vault`, `open_member` | админ / пользователь | 8 |
+| `deposit` | пользователь | 9 |
+| `withdraw` | пользователь | 10 |
+| `set_pool`, `swap` | админ | 12 |
+| `open_position`, `collect_fees`, `close_position` | админ | 13 |
+| `init_faucet`, `claim_test_tokens`, `set_admin` | админ / любой кошелёк / админ | 14 |
+
+Структура репозитория: `programs/liquidity_vault` — программа на Rust/Anchor; `tests/` — тесты
+(localnet); `scripts/` — сценарии в devnet по неделям; `app/` — веб-интерфейс (Next.js);
+`deployments/devnet.json` — адреса и транзакции.
 
 ## Запуск
 
+Нужны Rust, Solana CLI, Anchor 1.2.2, Node.js 20+, yarn.
+
 ```bash
+# программа и тесты
 yarn install
 anchor build
-anchor test --validator legacy          # тесты на локальном валидаторе
-npx ts-node scripts/deploy-program.ts   # деплой/апгрейд в devnet
-npx ts-node scripts/01-create-vault.ts  # неделя 8: vault + карточка
+anchor test --validator legacy          # 15 тестов на локальном валидаторе
+cargo test -p liquidity_vault --lib     # юнит-тесты расчёта долей
+
+# веб-интерфейс
+cd app && npm install && npm run dev    # http://localhost:3000, Phantom/Solflare в режиме devnet
 ```
 
-Кошелёк берётся из `~/.config/solana/id.json` (или `WALLET=...`). Ключи и seed-фразы в репозиторий
-не попадают (`.gitignore`: `*-keypair.json`, `id.json`, `keys/`, `.env`).
+Сценарии devnet (кошелёк — `~/.config/solana/id.json` или `WALLET=...`):
 
-`scripts/deploy-program.ts` — свой деплой через BPF Upgradeable Loader: публичный devnet RPC
-отвечает 408/429 на `solana program deploy`, поэтому буфер пишется пачками по 8 транзакций с одним
-blockhash и повторами.
+| Скрипт | Что делает |
+|---|---|
+| `scripts/deploy-program.ts` | деплой/апгрейд программы пачками транзакций (публичный RPC отвечает 408/429 на `solana program deploy`) |
+| `scripts/01-create-vault.ts` … `06-position.ts` | недели 8–13 по порядку |
+| `scripts/07-unwind.ts` | закрыть позицию и вернуть USDV в VLT (перед демо) |
+| `scripts/08-faucet.ts` | создать и пополнить faucet тестовых VLT |
+| `scripts/09-set-admin.ts <адрес>` | передать права админа (например, своему Phantom для страницы `/admin`) |
+
+Ключи и seed-фразы в репозиторий не попадают (`.gitignore`: `*-keypair.json`, `id.json`, `keys/`, `.env`).
+
+## Безопасность
+
+| Риск | Что сделано |
+|---|---|
+| Админ забирает средства себе | хранилища и mint share принадлежат PDA; ни одна инструкция не переводит токены админу; выход `swap`/`collect_fees`/`close_position` — только в хранилища vault (`has_one`) — тест «администратор не может перевести токены…» |
+| Чужая карточка / чужие share | seeds карточки включают подписанта; `token::authority = user` для счетов пользователя |
+| Подмена аккаунтов пула | `read_pool` проверяет владельца (Raydium CLMM), mint'ы, хранилища, `amm_config`, observation — по данным самого `PoolState` |
+| Slippage и sandwich | `min_amount_out` в `swap`, `min_base/min_quote` в `close_position`, `amount_*_max` в `open_position`; Raydium откатывает транзакцию |
+| Переполнение и округление | `u128`, `checked_*`, округление вниз в пользу vault |
+| Неверная цена share, пока средства в пуле | `locked` закрывает депозит и вывод (`FundsDeployed`) |
+| Повторный faucet | PDA `FaucetClaim` создаётся через `init` — второй раз не создать |
+
+Известные ограничения учебной версии:
+
+- **Доверие к админу в стратегии.** Админ не может украсть средства, но может обменять их по плохой
+  цене (задать маленький `min_amount_out`) или держать позицию в неудачном диапазоне. В продуктах это
+  решают оракулом цены и лимитами.
+- **Атака «первого вкладчика»** (донат в хранилище до первого депозита, чтобы следующие получили
+  0 share) смягчена отказом при 0 share (`ZeroAmount`), но полностью — только «мёртвыми» share или
+  минимальным первым депозитом.
+- Стоимость позиции не входит в цену share автоматически — поэтому нужен `locked`.
+
+## Использование ИИ
+
+Проект сделан с помощью ИИ-ассистента **Claude** (Anthropic) в среде Claude Code — использование
+ИИ-инструментов согласовано с преподавателем курса.
+
+- **Что сделано с помощью ИИ:** код программы (`programs/`), тесты (`tests/`), devnet-скрипты
+  (`scripts/`), веб-интерфейс (`app/`), этот README и `DEMO.md`, деплой и все транзакции в devnet.
+  Коммиты недель 8–14 сделаны через ИИ без пометки в сообщении коммита; начиная с доработок
+  после недели 14 коммиты помечены строкой `Co-Authored-By: Claude`.
+- **Как проверялось:** 15 тестов на localnet и 5 юнит-тестов математики; каждый шаг недель 8–14
+  выполнен в devnet, ссылки на транзакции — в разделах ниже; интерфейс — `lint`, `tsc`, `build`,
+  проверка на ширине 375 и 1280; функции интерфейса прогнаны в devnet тестовым кошельком.
+- Решения по проекту — см. [Вклад](#вклад).
+
+## Вклад
+
+**tgrrip** (владелец репозитория):
+
+- выбрал(а) структуру сдачи (один репозиторий, коммит на неделю), деплой в devnet, вариант А
+  недели 14, передачу прав админа через `set_admin`, деплой интерфейса на Vercel;
+- создал(а) репозиторий, пополнил(а) devnet-кошелёк через faucet, согласовал(а) использование ИИ
+  с преподавателем;
+- _дополните: что проверяли сами (Phantom, транзакции в Explorer), что меняли, кто что показывает на Demo Day._
+
+**ИИ-ассистент Claude:** реализация и документация — см. [Использование ИИ](#использование-ии).
 
 ---
 
@@ -386,7 +505,7 @@ authority: [`8ncr…W31y`](https://explorer.solana.com/address/8ncrDN1qEWxUA4G1c
 
 ```bash
 cd app
-cp .env.example .env.local   # при желании: свой RPC, адрес сайта, ключ faucet
+cp .env.example .env.local   # при желании: свой RPC и адрес сайта
 npm install
 npm run dev                  # http://localhost:3000
 ```
@@ -402,7 +521,7 @@ npm run dev                  # http://localhost:3000
 - **Открыть карточку** → **Внести** (показывает, сколько share получите) → **Вывести** (сколько VLT вернётся);
 - статус каждой транзакции со ссылкой на Explorer; ошибки программы показываются текстом из IDL
   (например, «Средства vault в работе…»);
-- кнопка «Получить 100 тестовых VLT» — `/api/faucet`, работает, если на сервере задан `FAUCET_SECRET_KEY`.
+- кнопка «Получить 100 тестовых VLT» — инструкция программы `claim_test_tokens` (один раз на кошелёк, из хранилища faucet), без секретов на сервере.
 
 **`/admin` — администратор**
 
@@ -439,3 +558,24 @@ npm run dev                  # http://localhost:3000
 | Пул Raydium CLMM | [`9b6F…Ykzi`](https://explorer.solana.com/address/9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi?cluster=devnet) |
 
 Полная схема аккаунтов — в разделах недель 8, 12 и 13; все адреса — в `deployments/devnet.json`.
+
+### Доработки: faucet в программе и передача прав админа
+
+- **Faucet перенесён в программу.** Раньше для кнопки «Получить VLT» нужен был серверный роут с
+  секретным ключом. Теперь это инструкция `claim_test_tokens`: 100 VLT из хранилища
+  `["faucet", vault]` один раз на кошелёк (отметка — PDA `["claim", vault, user]`). Сайт работает
+  без секретов, хранилище vault и цена share не затрагиваются.
+- **`set_admin(new_admin)`** — текущий админ передаёт права другому кошельку (например, своему
+  Phantom), чтобы показывать страницу `/admin` в браузере без копирования приватных ключей.
+  Страница админа читает текущего админа из аккаунта `Vault`.
+- Тесты: не-админ не может создать faucet, пустой faucet → `FaucetEmpty`, второй claim
+  отклоняется, хранилище vault не меняется, `set_admin` только от админа — итого **15 тестов**.
+
+| Devnet | Транзакция |
+|---|---|
+| апгрейд программы | [3PQtxM…6ywQKREv](https://explorer.solana.com/tx/3PQtxM2v4fynU7AtCkhfft4qkt23ViTGzHpjQBj5hWuJQg8zErJuEAuQovmGJX9X8aCNRKnMkLeCdyQv6ywQKREv?cluster=devnet) |
+| `init_faucet` | [4vWtNR…ZqDMqCW](https://explorer.solana.com/tx/4vWtNRNBw6JeQmyrCrLeeAfM8jgsmnGLWD9yvGQR4fy262ZzmxbScJSg5XS8sD2rDMqCW7MhLTu9tzv7qQpoYDiz?cluster=devnet) |
+| пополнение faucet на 100 000 VLT | [2YbRfF…h1E22Xg](https://explorer.solana.com/tx/2YbRfFFYGsZX9trCL2NoZVsiSnhRnU6CsDsUGcYXuUM3YbaZQ513dmgAkwcPLem1gCbMGbsmRT5xFjN2Bh1E22Xg?cluster=devnet) |
+| `claim_test_tokens` (user2 получил 100 VLT) | [wfQwM6…owoNvXur](https://explorer.solana.com/tx/wfQwM6e1k9Y4G7gMJ6CgJer54E7DFjDD7pV6zKpTCWewDhNmKkomBUCwNQ2kwJLBRnWuCuUhcqVw4v5owoNvXur?cluster=devnet) |
+
+Хранилище faucet: [`z535…uohpz`](https://explorer.solana.com/address/z535N6VmPgwxYbrTmCSTTu9ELsYdTng8HUWJCNuohpz?cluster=devnet).

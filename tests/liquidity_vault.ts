@@ -240,4 +240,101 @@ describe("liquidity_vault", () => {
       });
     });
   });
+
+  describe("неделя 14: faucet и передача прав админа", () => {
+    const carol = Keypair.generate();
+    const faucet = () =>
+      PublicKey.findProgramAddressSync([Buffer.from("faucet"), pdas.vault.toBuffer()], program.programId)[0];
+
+    const claim = (user: Keypair) =>
+      program.methods
+        .claimTestTokens()
+        .accountsPartial({
+          user: user.publicKey,
+          vault: pdas.vault,
+          baseMint,
+          faucetReserve: faucet(),
+          userBase: getAssociatedTokenAddressSync(baseMint, user.publicKey),
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .signers([user])
+        .rpc();
+
+    before(async () => {
+      const sig = await conn.requestAirdrop(carol.publicKey, 2 * LAMPORTS_PER_SOL);
+      await conn.confirmTransaction(sig, "confirmed");
+    });
+
+    it("не-админ не может создать faucet", async () => {
+      let msg = "";
+      try {
+        await program.methods
+          .initFaucet()
+          .accountsPartial({ admin: carol.publicKey, vault: pdas.vault, baseMint, faucetReserve: faucet(), tokenProgram: TOKEN_PROGRAM_ID })
+          .signers([carol])
+          .rpc();
+      } catch (e: any) {
+        msg = String(e);
+      }
+      expect(msg).to.contain("NotAdmin");
+    });
+
+    it("пустой faucet отвечает FaucetEmpty", async () => {
+      await program.methods
+        .initFaucet()
+        .accountsPartial({ admin: admin.publicKey, vault: pdas.vault, baseMint, faucetReserve: faucet(), tokenProgram: TOKEN_PROGRAM_ID })
+        .rpc();
+      let msg = "";
+      try {
+        await claim(carol);
+      } catch (e: any) {
+        msg = String(e);
+      }
+      expect(msg).to.contain("FaucetEmpty");
+    });
+
+    it("кошелёк получает 100 токенов один раз; хранилище vault не меняется", async () => {
+      await mintTo(conn, admin, baseMint, faucet(), admin, 1_000 * 10 ** 6);
+      const reserveBefore = Number((await getAccount(conn, pdas.baseReserve)).amount);
+      await claim(carol);
+      const got = Number((await getAccount(conn, getAssociatedTokenAddressSync(baseMint, carol.publicKey))).amount);
+      expect(got).to.eq(100 * 10 ** 6);
+      expect(Number((await getAccount(conn, pdas.baseReserve)).amount)).to.eq(reserveBefore);
+
+      let failed = false;
+      try {
+        await claim(carol);
+      } catch {
+        failed = true;
+      }
+      expect(failed).to.eq(true);
+    });
+
+    it("set_admin: только админ, новый админ получает права, старый их теряет", async () => {
+      const setAdmin = (signer: Keypair, to: PublicKey) =>
+        program.methods.setAdmin(to).accountsPartial({ admin: signer.publicKey, vault: pdas.vault }).signers([signer]).rpc();
+
+      let msg = "";
+      try {
+        await setAdmin(carol, carol.publicKey);
+      } catch (e: any) {
+        msg = String(e);
+      }
+      expect(msg).to.contain("NotAdmin");
+
+      await setAdmin(admin, carol.publicKey);
+      expect((await program.account.vault.fetch(pdas.vault)).admin.toBase58()).to.eq(carol.publicKey.toBase58());
+
+      msg = "";
+      try {
+        await setAdmin(admin, admin.publicKey);
+      } catch (e: any) {
+        msg = String(e);
+      }
+      expect(msg).to.contain("NotAdmin");
+
+      await setAdmin(carol, admin.publicKey); // вернуть как было
+      expect((await program.account.vault.fetch(pdas.vault)).admin.toBase58()).to.eq(admin.publicKey.toBase58());
+    });
+  });
 });

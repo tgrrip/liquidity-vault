@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useVaultData, useSender } from "@/lib/hooks";
-import { ixDeposit, ixOpenMember, ixWithdraw } from "@/lib/vault";
+import { ixClaimTestTokens, ixDeposit, ixOpenMember, ixWithdraw } from "@/lib/vault";
 import { AmountInput, Button, Card, Stat, fmt } from "./ui";
 import { TxStatus } from "./tx-status";
 import { VaultStats } from "./vault-stats";
@@ -13,7 +13,6 @@ export function UserPanel() {
   const { program, tx, run, publicKey } = useSender(refresh);
   const [dep, setDep] = useState("");
   const [wd, setWd] = useState("");
-  const [faucetMsg, setFaucetMsg] = useState<string | null>(null);
 
   const depNum = Number(dep);
   const wdNum = Number(wd);
@@ -22,19 +21,6 @@ export function UserPanel() {
   // сколько share получит / сколько VLT вернётся — та же формула, что в программе
   const sharesFor = vault && vault.shareSupply > 0 && vault.baseInVault > 0 ? (depNum * vault.shareSupply) / vault.baseInVault : depNum;
   const vltFor = vault && vault.shareSupply > 0 ? (wdNum * vault.baseInVault) / vault.shareSupply : 0;
-
-  async function faucet() {
-    if (!publicKey) return;
-    setFaucetMsg("Отправляем…");
-    const res = await fetch("/api/faucet", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wallet: publicKey.toBase58() }),
-    });
-    const data = (await res.json()) as { message: string };
-    setFaucetMsg(data.message);
-    refresh();
-  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
@@ -68,12 +54,16 @@ export function UserPanel() {
                 </a>
               </p>
             )}
-            {user.vlt === 0 && (
+            {!user.claimed && (
               <div className="grid gap-1">
-                <Button variant="secondary" onClick={faucet}>
+                <Button
+                  variant="secondary"
+                  disabled={busy || (vault?.faucetLeft ?? 0) < 100}
+                  onClick={() => run("Получить 100 тестовых VLT", async () => [await ixClaimTestTokens(program, publicKey)])}
+                >
                   Получить 100 тестовых VLT
                 </Button>
-                {faucetMsg && <p className="text-xs text-muted-fg">{faucetMsg}</p>}
+                <p className="text-xs text-muted-fg">Один раз на кошелёк, из faucet программы vault.</p>
               </div>
             )}
 

@@ -22,7 +22,7 @@ import {
 import type { AnchorWallet } from "@solana/wallet-adapter-react";
 import idl from "./idl/liquidity_vault.json";
 import type { LiquidityVault } from "./idl/liquidity_vault";
-import { ADDR, UNIT, VLT_IS_A, memberPda } from "./addresses";
+import { ADDR, UNIT, VLT_IS_A, claimPda, faucetPda, memberPda } from "./addresses";
 
 export function getProgram(connection: Connection, wallet?: AnchorWallet) {
   const w =
@@ -41,6 +41,10 @@ export function getProgram(connection: Connection, wallet?: AnchorWallet) {
 }
 
 export type VaultState = {
+  /** текущий администратор (читается из аккаунта Vault — меняется через set_admin) */
+  admin: PublicKey;
+  /** сколько VLT осталось в faucet */
+  faucetLeft: number;
   baseInVault: number;
   quoteInVault: number;
   shareSupply: number;
@@ -67,6 +71,8 @@ export type UserState = {
   shares: number;
   hasMember: boolean;
   deposited: number;
+  /** уже получал тестовые VLT из faucet */
+  claimed: boolean;
 };
 
 const num = (x: bigint | number) => Number(x) / UNIT;
@@ -81,8 +87,8 @@ function poolPrice(data: Buffer): number {
 
 export async function fetchVaultState(connection: Connection): Promise<VaultState> {
   const program = getProgram(connection);
-  const keys = [ADDR.baseReserve, ADDR.quoteReserve, ADDR.shareMint, ADDR.pool.id];
-  const [baseAcc, quoteAcc, shareAcc, poolAcc] = await connection.getMultipleAccountsInfo(keys);
+  const keys = [ADDR.baseReserve, ADDR.quoteReserve, ADDR.shareMint, ADDR.pool.id, faucetPda()];
+  const [baseAcc, quoteAcc, shareAcc, poolAcc, faucetAcc] = await connection.getMultipleAccountsInfo(keys);
   const base = unpackAccount(ADDR.baseReserve, baseAcc!).amount;
   const quote = quoteAcc ? unpackAccount(ADDR.quoteReserve, quoteAcc).amount : BigInt(0);
   const supply = unpackMint(ADDR.shareMint, shareAcc!).supply;
@@ -90,6 +96,8 @@ export async function fetchVaultState(connection: Connection): Promise<VaultStat
   const strategy = await program.account.strategy.fetchNullable(ADDR.strategy);
   const pos = await program.account.vaultPosition.fetchNullable(ADDR.position);
   return {
+    admin: vault.admin,
+    faucetLeft: faucetAcc ? num(unpackAccount(faucetPda(), faucetAcc).amount) : 0,
     baseInVault: num(base),
     quoteInVault: num(quote),
     shareSupply: num(supply),
@@ -118,7 +126,12 @@ export async function fetchUserState(connection: Connection, owner: PublicKey): 
   const userBase = getAssociatedTokenAddressSync(ADDR.baseMint, owner);
   const userShares = getAssociatedTokenAddressSync(ADDR.shareMint, owner);
   const member = memberPda(owner);
-  const [baseAcc, shareAcc, memberAcc] = await connection.getMultipleAccountsInfo([userBase, userShares, member]);
+  const [baseAcc, shareAcc, memberAcc, claimAcc] = await connection.getMultipleAccountsInfo([
+    userBase,
+    userShares,
+    member,
+    claimPda(owner),
+  ]);
   let deposited = 0;
   if (memberAcc) {
     const m = await getProgram(connection).account.member.fetch(member);
@@ -130,12 +143,28 @@ export async function fetchUserState(connection: Connection, owner: PublicKey): 
     shares: shareAcc ? num(unpackAccount(userShares, shareAcc).amount) : 0,
     hasMember: !!memberAcc,
     deposited,
+    claimed: !!claimAcc,
   };
 }
 
 const toUnits = (x: number) => new BN(Math.round(x * UNIT).toString());
 
 // ---------------------------------------------------------------- пользователь
+
+/** 100 тестовых VLT из faucet программы — один раз на кошелёк. */
+export async function ixClaimTestTokens(program: Program<LiquidityVault>, user: PublicKey) {
+  return program.methods
+    .claimTestTokens()
+    .accountsPartial({
+      user,
+      vault: ADDR.vault,
+      baseMint: ADDR.baseMint,
+      faucetReserve: faucetPda(),
+      userBase: getAssociatedTokenAddressSync(ADDR.baseMint, user),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}
 
 export async function ixOpenMember(program: Program<LiquidityVault>, user: PublicKey) {
   return program.methods.openMember().accountsPartial({ user, vault: ADDR.vault }).instruction();

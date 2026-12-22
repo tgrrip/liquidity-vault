@@ -88,4 +88,19 @@ pub mod liquidity_vault {
     ) -> Result<()> {
         close_position_handler(ctx, min_base, min_quote)
     }
+
+    /// Передать права администратора vault другому кошельку.
+    pub fn set_admin(ctx: Context<SetAdmin>, new_admin: Pubkey) -> Result<()> {
+        set_admin_handler(ctx, new_admin)
+    }
+
+    /// Создать хранилище faucet тестового токена (админ).
+    pub fn init_faucet(ctx: Context<InitFaucet>) -> Result<()> {
+        init_faucet_handler(ctx)
+    }
+
+    /// Получить тестовые токены из faucet — один раз на кошелёк.
+    pub fn claim_test_tokens(ctx: Context<ClaimTestTokens>) -> Result<()> {
+        claim_test_tokens_handler(ctx)
+    }
 }

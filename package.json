@@ -10,7 +10,9 @@
     "week11": "ts-node --transpile-only scripts/04-create-pool.ts",
     "week12": "ts-node --transpile-only scripts/05-swap.ts",
     "week13": "ts-node --transpile-only scripts/06-position.ts",
-    "unwind": "ts-node --transpile-only scripts/07-unwind.ts"
+    "unwind": "ts-node --transpile-only scripts/07-unwind.ts",
+    "faucet": "ts-node --transpile-only scripts/08-faucet.ts",
+    "set-admin": "ts-node --transpile-only scripts/09-set-admin.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

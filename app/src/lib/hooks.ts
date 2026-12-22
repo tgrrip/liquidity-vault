@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Tx } from "@/components/tx-status";
 import {
   type UserState,
+  type Sender,
   type VaultState,
   explainError,
   fetchUserState,
@@ -64,7 +65,15 @@ export function useSender(onDone?: () => void) {
       try {
         const built = await build();
         const { ixs, signers, useLut, cu } = Array.isArray(built) ? { ixs: built } : built;
-        const sig = await sendIxs(connection, wallet.publicKey, wallet.sendTransaction, ixs, { signers, useLut, cu });
+        // Кошелёк только подписывает, отправляет сайт через свой RPC: отправка через RPC кошелька
+        // в devnet иногда падает с «Unexpected error», а здесь при ошибке видны логи программы.
+        const send: Sender = wallet.signTransaction
+          ? async (t, conn) => {
+              const signed = await wallet.signTransaction!(t);
+              return conn.sendRawTransaction(signed.serialize(), { maxRetries: 5 });
+            }
+          : wallet.sendTransaction;
+        const sig = await sendIxs(connection, wallet.publicKey, send, ixs, { signers, useLut, cu });
         setTx({ state: "ok", label, sig });
       } catch (e) {
         setTx({ state: "error", label, message: explainError(e), sig: (e as { sig?: string }).sig });

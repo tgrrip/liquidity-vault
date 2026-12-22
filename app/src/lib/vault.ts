@@ -255,6 +255,10 @@ export function explainError(e: unknown): string {
     if (code === 6018) return "Raydium: пул отдал меньше минимума (slippage)";
   }
   if (/User rejected|rejected the request/i.test(msg)) return "Транзакция отклонена в кошельке";
+  if (/Blockhash not found|block height exceeded/i.test(msg))
+    return "Транзакция устарела, пока ждала подтверждения — нажмите ещё раз";
+  if (/Unexpected error/i.test(msg)) return "Кошелёк не смог обработать транзакцию — попробуйте ещё раз";
+  if (/insufficient lamports|insufficient funds/i.test(msg)) return "Не хватает devnet SOL на комиссию";
   return msg.length > 200 ? msg.slice(0, 200) + "…" : msg;
 }
 

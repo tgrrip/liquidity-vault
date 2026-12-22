@@ -5,6 +5,7 @@ pub mod open_member;
 pub mod position;
 pub mod set_admin;
 pub mod set_pool;
+pub mod share_metadata;
 pub mod swap;
 pub mod withdraw;
 
@@ -15,5 +16,6 @@ pub use open_member::*;
 pub use position::*;
 pub use set_admin::*;
 pub use set_pool::*;
+pub use share_metadata::*;
 pub use swap::*;
 pub use withdraw::*;

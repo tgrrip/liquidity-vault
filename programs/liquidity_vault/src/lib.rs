@@ -103,4 +103,9 @@ pub mod liquidity_vault {
     pub fn claim_test_tokens(ctx: Context<ClaimTestTokens>) -> Result<()> {
         claim_test_tokens_handler(ctx)
     }
+
+    /// Метаданные share-токена (Metaplex), чтобы кошельки показывали его название.
+    pub fn init_share_metadata(ctx: Context<InitShareMetadata>) -> Result<()> {
+        init_share_metadata_handler(ctx)
+    }
 }

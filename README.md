@@ -593,3 +593,17 @@ npm run dev                  # http://localhost:3000
 Админские действия (обмен, позиция, комиссии) теперь выполняются на странице `/admin` этим кошельком;
 CLI-скрипты `05`–`07` работают, только если вернуть права CLI-кошельку
 (`A8KgRCLXAqAEKrxjYr3mgforwTMXQrBKk7bEVZ8FLU6k`) через `/admin` → «Права администратора».
+
+### Названия токенов в кошельке
+
+Чтобы Phantom показывал **VLT**, **USDV** и **vSHARE** вместо «Неизвестный токен», у токенов есть
+метаданные Metaplex Token Metadata (`scripts/11-token-metadata.ts`). VLT и USDV подписывает их
+mint authority (CLI-кошелёк). У share-токена mint authority — PDA vault, поэтому метаданные создаёт
+инструкция программы `init_share_metadata` (CPI `CreateMetadataAccountV3` с подписью PDA; имя,
+символ и ссылка зашиты в код). JSON и иконки токенов — в `app/public/tokens/`.
+
+| | Транзакция |
+|---|---|
+| VLT — Vault Token | [926Fhr…5tcVtLX](https://explorer.solana.com/tx/926Fhr9YW3LNefZyjqLVivFqoCoR56Sv51Hadd3ictzTANRDBAcr7t9pisxGrJMi9DSt8ED1ZV2nwyf55tcVtLX?cluster=devnet) |
+| USDV — Vault USD | [3wfWNw…UpAiSHJ](https://explorer.solana.com/tx/3wfWNwVtFBfeDug3JaWJyXr9Fh5eWmpyLj4H24i5APn9cAiJN9X4wsicYoXKXjtpmz7hrUeAqr91d9Z9UVpAiSHJ?cluster=devnet) |
+| vSHARE — Liquidity Vault Share (`init_share_metadata`) | [3JRFsA…1uwjG58b](https://explorer.solana.com/tx/3JRFsAgSSuPy8TwRvzmgLdjgWmhVJKiZy3i6PYS4M5tyRgNoERjufjsJqp8uLtWtAA7MSYmXbQjKE3AQ1uwjG58b?cluster=devnet) |

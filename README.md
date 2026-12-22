@@ -8,7 +8,7 @@ PDA программы, у которых нет приватного ключа
 
 | | |
 |---|---|
-| Сайт (devnet) | VERCEL_URL |
+| Сайт (devnet) | **https://tgrrip-liquidity-vault.vercel.app** |
 | Программа | [`GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1`](https://explorer.solana.com/address/GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1?cluster=devnet) |
 | Vault | [`5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA`](https://explorer.solana.com/address/5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA?cluster=devnet) |
 | Пул Raydium CLMM USDV/VLT | [`9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi`](https://explorer.solana.com/address/9b6FYTttgVJaVFmtwBztX9BdCJ8oreBjEF7hGyiWYkzi?cluster=devnet) |
@@ -579,3 +579,9 @@ npm run dev                  # http://localhost:3000
 | `claim_test_tokens` (user2 получил 100 VLT) | [wfQwM6…owoNvXur](https://explorer.solana.com/tx/wfQwM6e1k9Y4G7gMJ6CgJer54E7DFjDD7pV6zKpTCWewDhNmKkomBUCwNQ2kwJLBRnWuCuUhcqVw4v5owoNvXur?cluster=devnet) |
 
 Хранилище faucet: [`z535…uohpz`](https://explorer.solana.com/address/z535N6VmPgwxYbrTmCSTTu9ELsYdTng8HUWJCNuohpz?cluster=devnet).
+
+### Деплой интерфейса
+
+Сайт: **https://tgrrip-liquidity-vault.vercel.app** (Vercel, папка `app/`, переменная
+`NEXT_PUBLIC_SITE_URL`). Секретов на сервере нет — всё, что меняет состояние, подписывает кошелёк
+пользователя. Повторный деплой: `cd app && vercel deploy --prod`.

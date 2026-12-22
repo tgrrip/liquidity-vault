@@ -1,7 +1,7 @@
 # Неделя 15 — Solana Demo Day (РК2)
 
 Сценарий выступления на 5–7 минут: главное — живая демонстрация, а не слайды.
-Сайт: VERCEL_URL · программа и адреса — в [README](README.md).
+Сайт: https://tgrrip-liquidity-vault.vercel.app · программа и адреса — в [README](README.md).
 
 ## Структура выступления
 

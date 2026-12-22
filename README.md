@@ -585,3 +585,11 @@ npm run dev                  # http://localhost:3000
 Сайт: **https://tgrrip-liquidity-vault.vercel.app** (Vercel, папка `app/`, переменная
 `NEXT_PUBLIC_SITE_URL`). Секретов на сервере нет — всё, что меняет состояние, подписывает кошелёк
 пользователя. Повторный деплой: `cd app && vercel deploy --prod`.
+
+### Администратор для демо
+
+Права админа переданы Phantom-кошельку `8SpWHaQVdMqucrPYG6gcVGya6GvMjPokpyZ28EdCmTNT` —
+`set_admin`: [nvDna4…aZZs6](https://explorer.solana.com/tx/nvDna4kUdm6ZQSc6Yd5HPViE7ohpbC6eT41fChoWasCcU9Mysg6LqrT2zYxeSeaBmEEuvBd2DRWEwcm8hiaZZs6?cluster=devnet).
+Админские действия (обмен, позиция, комиссии) теперь выполняются на странице `/admin` этим кошельком;
+CLI-скрипты `05`–`07` работают, только если вернуть права CLI-кошельку
+(`A8KgRCLXAqAEKrxjYr3mgforwTMXQrBKk7bEVZ8FLU6k`) через `/admin` → «Права администратора».

@@ -1,6 +1,6 @@
 {
   "programId": "GqGcTQX5i4jFswehhzPpmTpZw8ajPPkqJv1V3XVQMRF1",
-  "admin": "A8KgRCLXAqAEKrxjYr3mgforwTMXQrBKk7bEVZ8FLU6k",
+  "admin": "8SpWHaQVdMqucrPYG6gcVGya6GvMjPokpyZ28EdCmTNT",
   "baseMint": "Ez3kVtFG4ToLLxPQJm7QAN9D56wk4q7jayJUVCgnxtDc",
   "vault": "5kZMpxudvNjrSeGjjC8CzFaYFujCNeVCNSiiZpwpVfEA",
   "shareMint": "Hmn9EURwypQbfq2omndCtm1FmtmX3zpxJcUiPa3Ged99",
@@ -172,5 +172,6 @@
   "faucetReserve": "z535N6VmPgwxYbrTmCSTTu9ELsYdTng8HUWJCNuohpz",
   "txInitFaucet": "4vWtNRNBw6JeQmyrCrLeeAfM8jgsmnGLWD9yvGQR4fy262ZzmxbScJSg5XS8sD2rDMqCW7MhLTu9tzv7qQpoYDiz",
   "txFundFaucet": "2YbRfFFYGsZX9trCL2NoZVsiSnhRnU6CsDsUGcYXuUM3YbaZQ513dmgAkwcPLem1gCbMGbsmRT5xFjN2Bh1E22Xg",
-  "txClaimUser2": "wfQwM6e1k9Y4G7gMJ6CgJer54E7DFjDD7pV6zKpTCWewDhNmKkomBUCwNQ2kwJLBRnWuCuUhcqVw4v5owoNvXur"
+  "txClaimUser2": "wfQwM6e1k9Y4G7gMJ6CgJer54E7DFjDD7pV6zKpTCWewDhNmKkomBUCwNQ2kwJLBRnWuCuUhcqVw4v5owoNvXur",
+  "txSetAdmin": "nvDna4kUdm6ZQSc6Yd5HPViE7ohpbC6eT41fChoWasCcU9Mysg6LqrT2zYxeSeaBmEEuvBd2DRWEwcm8hiaZZs6"
 }

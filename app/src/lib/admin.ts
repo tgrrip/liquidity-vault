@@ -200,6 +200,11 @@ async function manageAccounts(program: Program<LiquidityVault>, admin: PublicKey
   };
 }
 
+/** Передать права администратора другому кошельку. */
+export async function ixSetAdmin(program: Program<LiquidityVault>, admin: PublicKey, newAdmin: PublicKey) {
+  return program.methods.setAdmin(newAdmin).accountsPartial({ admin, vault: ADDR.vault }).instruction();
+}
+
 export async function ixCollectFees(program: Program<LiquidityVault>, admin: PublicKey) {
   return program.methods
     .collectFees()

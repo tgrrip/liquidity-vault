@@ -3,7 +3,8 @@
 import { useConnection } from "@solana/wallet-adapter-react";
 import { useState } from "react";
 import { UNIT, explorerAddr } from "@/lib/addresses";
-import { buildOpenPosition, ixClosePosition, ixCollectFees, ixSwap, quoteSwap } from "@/lib/admin";
+import { PublicKey } from "@solana/web3.js";
+import { buildOpenPosition, ixClosePosition, ixCollectFees, ixSetAdmin, ixSwap, quoteSwap } from "@/lib/admin";
 import { useSender, useVaultData } from "@/lib/hooks";
 import { AmountInput, Button, Card, Stat, fmt } from "./ui";
 import { TxStatus } from "./tx-status";
@@ -18,6 +19,7 @@ export function AdminPanel() {
   const [amount, setAmount] = useState("");
   const [range, setRange] = useState("5");
   const [quote, setQuote] = useState<string | null>(null);
+  const [newAdmin, setNewAdmin] = useState("");
 
   // администратор читается из аккаунта Vault: после set_admin кнопки работают у нового кошелька
   const isAdmin = !!publicKey && !!vault && publicKey.equals(vault.admin);
@@ -148,6 +150,44 @@ export function AdminPanel() {
           </div>
         </Card>
       </div>
+      <Card title="Права администратора">
+        <p className="mb-3 text-sm text-muted-fg">
+          Сейчас админ: <span className="break-all font-mono">{vault?.admin.toBase58() ?? "…"}</span>
+        </p>
+        <form
+          className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run("Передать права администратора", async () => {
+              let to: PublicKey;
+              try {
+                to = new PublicKey(newAdmin.trim());
+              } catch {
+                throw new Error("Некорректный адрес кошелька");
+              }
+              return [await ixSetAdmin(program, publicKey, to)];
+            });
+          }}
+        >
+          <div>
+            <label htmlFor="new-admin" className="mb-1 block text-sm text-muted-fg">
+              Новый администратор
+            </label>
+            <input
+              id="new-admin"
+              value={newAdmin}
+              onChange={(e) => setNewAdmin(e.target.value)}
+              placeholder="адрес кошелька"
+              autoComplete="off"
+              className="w-full rounded-lg border border-border bg-bg px-3 py-2 font-mono text-sm outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+          <Button type="submit" variant="secondary" disabled={busy || !isAdmin || newAdmin.trim().length < 32}>
+            Передать права
+          </Button>
+        </form>
+        <p className="mt-2 text-xs text-muted-fg">После передачи этот кошелёк теряет права — проверьте адрес.</p>
+      </Card>
       <TxStatus tx={tx} />
     </div>
   );
